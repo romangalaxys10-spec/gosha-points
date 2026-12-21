@@ -1947,13 +1947,22 @@
                       </section>`
                     : ""
                 }`
-              : `<button type="button" class="wizard-cta" id="openWizTodayBtn">
+              : `<div class="parent-cta-row">
+                 <button type="button" class="wizard-cta" id="openWizTodayBtn">
                    <div style="text-align:left;">
                      <div>🪄 ${esc(t("wizardBtn"))}</div>
                      <div class="wizard-cta-sub">${esc(t("wizardBtnSub"))}</div>
                    </div>
                    <span style="font-size:24px;">✨</span>
                  </button>
+                 <button type="button" class="wizard-cta ai-insights-cta" id="openInsightsBtn">
+                   <div style="text-align:left;">
+                     <div>🧠 ${esc(t("insightsCta"))}</div>
+                     <div class="wizard-cta-sub">${esc(t("insightsCtaSub"))}</div>
+                   </div>
+                   <span style="font-size:24px;">📊</span>
+                 </button>
+                 </div>
                  <section class="card">
                     <div class="card-header">
                       <div>
@@ -2025,6 +2034,8 @@
     if (wizT) wizT.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(); };
     const wizW = container.querySelector("#openWizWeekBtn");
     if (wizW) wizW.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(state.weekStart); };
+    const insT = container.querySelector("#openInsightsBtn");
+    if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -2183,6 +2194,8 @@
     if (wizT) wizT.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(); };
     const wizW = container.querySelector("#openWizWeekBtn");
     if (wizW) wizW.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(state.weekStart); };
+    const insT = container.querySelector("#openInsightsBtn");
+    if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -2584,6 +2597,8 @@
     if (wizT) wizT.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(); };
     const wizW = container.querySelector("#openWizWeekBtn");
     if (wizW) wizW.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(state.weekStart); };
+    const insT = container.querySelector("#openInsightsBtn");
+    if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -3925,6 +3940,330 @@
     AI.renderLearn(container, learnCtx());
   }
 
+  function weeklyTaskStats(weekStart) {
+    const tasks = activeTasks();
+    const dates = D.getWeekDates(weekStart);
+    let total = 0, done = 0, failed = 0, todo = 0;
+    tasks.forEach((tk) => {
+      if (tk.deletedAt) return;
+      if (tk.freq === "once" || tk.freq === "weekly") {
+        total++;
+        const st = getTaskStatus(tk, dates[0], weekStart);
+        if (st === "done") done++;
+        else if (st === "failed") failed++;
+        else todo++;
+      } else {
+        dates.forEach((d) => {
+          total++;
+          const st = getTaskStatus(tk, d, weekStart);
+          if (st === "done") done++;
+          else if (st === "failed") failed++;
+          else todo++;
+        });
+      }
+    });
+    return { total, done, failed, todo, pct: total ? Math.round((done / total) * 100) : 0 };
+  }
+
+  function collectKidSnapshot() {
+    const ws = computeWeekStats(state.weekStart);
+    const prev = computeWeekStats(D.addDays(state.weekStart, -7));
+    const target = Number(state.data.profile?.weeklyTarget || 100);
+    const cats = activeCategories().map((c) => {
+      const list = ws.entries.filter((e) => e.catId === c.id);
+      return {
+        name: pick(c.name),
+        icon: c.icon,
+        pts: ws.byCat[c.id] || 0,
+        count: list.length,
+        neg: list.filter((e) => Number(e.pts) < 0).length
+      };
+    });
+    const ranked = [...cats].sort((a, b) => b.pts - a.pts);
+    const posNotes = ws.entries
+      .filter((e) => Number(e.pts) > 0 && e.note)
+      .sort((a, b) => Number(b.pts) - Number(a.pts))
+      .slice(0, 8)
+      .map((e) => ({ pts: e.pts, cat: pick(getCategory(e.catId).name), note: String(e.note).slice(0, 90), by: e.by || "" }));
+    const negNotes = ws.entries
+      .filter((e) => Number(e.pts) < 0)
+      .slice(0, 10)
+      .map((e) => ({ pts: e.pts, cat: pick(getCategory(e.catId).name), note: String(e.note || "").slice(0, 90), by: e.by || "" }));
+    const goals = activeGoals().map((g) => {
+      const pr = computeGoalProgress(g, state.weekStart, ws);
+      return { title: pick(g.title), current: pr.current, target: pr.target, pct: pr.pct, done: pr.done };
+    });
+    const tasks = weeklyTaskStats(state.weekStart);
+    const weekStartTs = new Date(D.parseDateKey(state.weekStart)).getTime();
+    const weekEndTs = weekStartTs + 7 * 86400000;
+    const learnSessions = (state.data.aiSessions || []).filter((s) => s && !s.deletedAt && Number(s.updatedAt || 0) >= weekStartTs);
+    const learnTopics = [];
+    learnSessions.forEach((s) => {
+      (s.messages || []).filter((m) => m.role === "user").slice(-4).forEach((m) => {
+        learnTopics.push({ mode: s.mode, text: String(m.content || "").slice(0, 90) });
+      });
+    });
+    const famMsgs = activeMessages().filter((m) => Number(m.createdAt || 0) >= weekStartTs);
+    const rews = activeRedemptions().filter((r) => r.date >= state.weekStart && r.date <= D.addDays(state.weekStart, 6));
+    const plan = state.data.weekPlans?.[state.weekStart];
+    const planMissions = [];
+    if (plan && plan.days) {
+      Object.values(plan.days).forEach((d) => {
+        (d.missions || []).forEach((m) => planMissions.push(pick(m.title) || m.title));
+      });
+    }
+    return {
+      kid: kidDisplayName(),
+      age: 11,
+      week: formatWeekRange(state.weekStart),
+      weekStart: state.weekStart,
+      lang: state.prefs.lang,
+      target,
+      total: ws.total,
+      earned: ws.earned,
+      deducted: ws.deducted,
+      activeDays: ws.activeDays,
+      streak: computeTotalStreak(),
+      prevTotal: prev.total,
+      balance: totalAvailableBalance(),
+      pctOfTarget: Math.round((ws.total / Math.max(1, target)) * 100),
+      categories: cats,
+      topCategory: ranked[0] ? { name: ranked[0].name, pts: ranked[0].pts } : null,
+      hardCategory: ranked[ranked.length - 1] ? { name: ranked[ranked.length - 1].name, pts: ranked[ranked.length - 1].pts } : null,
+      tasks,
+      goals,
+      positiveNotes: posNotes,
+      negativeNotes: negNotes,
+      learnAI: { sessions: learnSessions.length, topics: learnTopics.slice(-10) },
+      familyMessages: famMsgs.length,
+      redemptions: rews.map((r) => ({ title: typeof r.title === "object" ? pick(r.title) : r.title, cost: r.cost })),
+      magicWeek: plan
+        ? { target: plan.target, focuses: plan.focuses || [], missions: planMissions.length }
+        : null,
+      byDay: ws.byDay
+    };
+  }
+
+  function renderInsights(container) {
+    const AI = window.GoshaLearnAI;
+    if (!AI) {
+      container.innerHTML = `<section class="card"><div class="empty-state"><div class="empty-emoji">🧠</div><div>Learn with AI module missing</div></div></section>`;
+      return;
+    }
+    if (isKid()) {
+      container.innerHTML = `<section class="card"><div class="empty-state"><div class="empty-emoji">🔒</div><div>${esc(t("parentLocked"))}</div></div></section>`;
+      return;
+    }
+    const AIc = AI;
+    const snap = collectKidSnapshot();
+    const cfg = state.data.aiConfig || {};
+    const provs = AIc.activeProviders(state.data);
+    const provider = provs.find((p) => p.id === (cfg.defaultProviderId || "")) || provs[0] || null;
+    const insight = (state.data.aiInsights || {})[state.weekStart] || null;
+    const taskPct = snap.tasks.pct;
+    const delta = snap.total - snap.prevTotal;
+    const deltaHtml = delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : "＝";
+
+    container.innerHTML = `
+      <div class="sweet-greeting">
+        <div>
+          <div class="sweet-greet-main">🧠 ${esc(t("insightsTitle"))}</div>
+          <div class="sweet-greet-sub">${esc(t("insightsSub"))} · ${esc(snap.kid)} · ${esc(snap.week)}</div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" id="insBackBtn">← ${esc(t("insightsBack"))}</button>
+      </div>
+
+      <div class="ins-tiles">
+        <div class="ins-tile">
+          <div class="ins-tile-val">${snap.total}<small>/${snap.target}</small></div>
+          <div class="ins-tile-lbl">${esc(t("weeklyScore"))} · ${deltaHtml} ${esc(t("insightsVsLast"))}</div>
+        </div>
+        <div class="ins-tile">
+          <div class="ins-tile-val">${snap.streak}🔥</div>
+          <div class="ins-tile-lbl">${esc(t("insightsStreak"))}</div>
+        </div>
+        <div class="ins-tile">
+          <div class="ins-tile-val">${taskPct}%</div>
+          <div class="ins-tile-lbl">${esc(t("insightsTasks"))} (${snap.tasks.done}/${snap.tasks.total})</div>
+        </div>
+        <div class="ins-tile">
+          <div class="ins-tile-val">${snap.balance}</div>
+          <div class="ins-tile-lbl">${esc(t("insightsBalance"))}</div>
+        </div>
+        <div class="ins-tile">
+          <div class="ins-tile-val">${snap.earned}<small>+</small></div>
+          <div class="ins-tile-lbl">${esc(t("earned"))}</div>
+        </div>
+        <div class="ins-tile">
+          <div class="ins-tile-val">${snap.deducted}<small>−</small></div>
+          <div class="ins-tile-lbl">${esc(t("insightsDeduct"))}</div>
+        </div>
+        <div class="ins-tile">
+          <div class="ins-tile-val">${snap.topCategory ? esc(snap.topCategory.name) : "—"}</div>
+          <div class="ins-tile-lbl">${esc(t("insightsTopCat"))}${snap.topCategory ? ` +${snap.topCategory.pts}` : ""}</div>
+        </div>
+        <div class="ins-tile">
+          <div class="ins-tile-val">${snap.hardCategory ? esc(snap.hardCategory.name) : "—"}</div>
+          <div class="ins-tile-lbl">${esc(t("insightsHardCat"))}${snap.hardCategory ? ` ${snap.hardCategory.pts}` : ""}</div>
+        </div>
+      </div>
+
+      ${
+        !provs.length
+          ? `<section class="card">
+              <div class="empty-state">
+                <div class="empty-emoji">🤖</div>
+                <div>${esc(t("insightsNeedAI"))}</div>
+                <button type="button" class="btn btn-primary" id="insGoSettings" style="margin-top:10px;">⚙️ ${esc(t("navSettings"))}</button>
+              </div>
+            </section>`
+          : `<section class="card ai-chat-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">🧠 ${esc(t("insightsThisWeek"))}</h2>
+                  <p class="card-sub">${esc(t("insightsPrivacy"))}</p>
+                </div>
+                <div class="btn-row" style="gap:6px;flex-wrap:wrap;">
+                  <select id="insProv" class="select" style="max-width:170px;">
+                    ${provs.map((p) => `<option value="${esc(p.id)}" ${provider && p.id === provider.id ? "selected" : ""}>${esc(p.icon)} ${esc(p.name)}</option>`).join("")}
+                  </select>
+                  <button type="button" class="btn btn-primary btn-sm" id="insGenBtn">✨ ${esc(t("insightsGenerate"))}</button>
+                  ${insight ? `<button type="button" class="btn btn-soft btn-sm" id="insCopyBtn">📋</button>` : ""}
+                </div>
+              </div>
+              <div class="ai-feed" id="insFeed">
+                ${
+                  insight && insight.content
+                    ? `<div class="ai-msg bot"><div class="ai-ava">🧠</div><div class="ai-bubble">
+                        <div class="ai-meta">${esc(insight.model || "")} · ${new Date(insight.updatedAt || insight.createdAt).toLocaleString()}</div>
+                        <div class="ai-text">${AIc.mdToHtml ? AIc.mdToHtml(insight.content) : esc(insight.content)}</div>
+                      </div></div>`
+                    : `<div class="empty-state">
+                        <div class="empty-emoji">🧠</div>
+                        <div>${esc(t("insightsEmpty"))}</div>
+                        <div class="card-sub">${esc(t("insightsEmptySub"))}</div>
+                      </div>`
+                }
+              </div>
+            </section>`
+      }
+    `;
+
+    container.querySelector("#insBackBtn").onclick = () => {
+      state.tab = "today";
+      if (ASMR) ASMR.pop();
+      renderChrome();
+      render();
+    };
+    const goSet = container.querySelector("#insGoSettings");
+    if (goSet) {
+      goSet.onclick = () => {
+        state.tab = "settings";
+        renderChrome();
+        render();
+      };
+    }
+
+    const genBtn = container.querySelector("#insGenBtn");
+    const feed = container.querySelector("#insFeed");
+    const provSel = container.querySelector("#insProv");
+    let currentProvider = provider;
+
+    function paintStreaming() {
+      if (genBtn) {
+        genBtn.innerHTML = `⏹ ${esc(t("insightsStop"))}`;
+        genBtn.onclick = () => {
+          AIc.stopStream();
+          showToast(t("insightsStop"));
+          render();
+        };
+      }
+    }
+    function paintIdle() {
+      if (genBtn) {
+        genBtn.innerHTML = `✨ ${esc(t("insightsGenerate"))}`;
+        genBtn.onclick = generate;
+      }
+    }
+
+    async function generate() {
+      if (!currentProvider) return;
+      const apiKey = AIc.getKey(state.data, currentProvider.id);
+      if (!apiKey) {
+        showToast(t("insightsNoKey"), "error");
+        return;
+      }
+      if (AIc.isStreaming()) return;
+      const fresh = collectKidSnapshot();
+      const content = { content: "", createdAt: Date.now(), updatedAt: Date.now(), weekStart: state.weekStart, providerId: currentProvider.id, model: currentProvider.model, kid: fresh.kid };
+      if (!state.data.aiInsights) state.data.aiInsights = {};
+      state.data.aiInsights[state.weekStart] = content;
+      if (feed) {
+        feed.innerHTML = `<div class="ai-msg bot"><div class="ai-ava">🧠</div><div class="ai-bubble">
+          <div class="ai-meta">${esc(t("insightsGenerating"))}</div>
+          <div class="ai-text"></div>
+          <div class="ai-typing"><span></span><span></span><span></span></div>
+        </div></div>`;
+        feed.scrollTop = feed.scrollHeight;
+      }
+      paintStreaming();
+      if (ASMR) ASMR.whoosh();
+      const textEl = feed ? feed.querySelector(".ai-text") : null;
+      try {
+        await AIc.generateInsights({
+          provider: currentProvider,
+          apiKey,
+          snap: fresh,
+          lang: state.prefs.lang,
+          extra: cfg.extraSystem || "",
+          onDelta: (chunk) => {
+            content.content += chunk;
+            if (textEl) {
+              textEl.innerHTML = AIc.mdToHtml ? AIc.mdToHtml(content.content) : esc(content.content);
+              if (feed) feed.scrollTop = feed.scrollHeight;
+            }
+          },
+          onReasoning: () => {}
+        });
+        content.updatedAt = Date.now();
+        commitData();
+        if (ASMR) ASMR.celebrate();
+        showToast(t("insightsSaved"), "success");
+      } catch (e) {
+        if (e && e.name === "AbortError") {
+          content.content = content.content || t("insightsStop");
+        } else {
+          content.content = `⚠️ ${e.message || t("insightsFailed")}`;
+          showToast(e.message || t("insightsFailed"), "error");
+        }
+        content.updatedAt = Date.now();
+        commitData();
+      } finally {
+        AIc.stopStream();
+        paintIdle();
+        render();
+      }
+    }
+
+    paintIdle();
+    if (provSel) {
+      provSel.onchange = () => {
+        currentProvider = provs.find((p) => p.id === provSel.value) || currentProvider;
+      };
+    }
+    const copyBtn = container.querySelector("#insCopyBtn");
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        const ins = (state.data.aiInsights || {})[state.weekStart];
+        if (!ins) return;
+        try {
+          await navigator.clipboard.writeText(ins.content || "");
+          showToast(t("insightsCopied"), "success");
+        } catch {}
+      };
+    }
+  }
+
   function render() {
     const c = document.getElementById("viewContainer");
     if (!c) return;
@@ -3936,6 +4275,7 @@
     else if (state.tab === "goals") renderGoals(c);
     else if (state.tab === "chat") renderChat(c);
     else if (state.tab === "learn") renderLearn(c);
+    else if (state.tab === "insights") renderInsights(c);
     else if (state.tab === "history") renderHistory(c);
     else if (state.tab === "settings") renderSettings(c);
   }

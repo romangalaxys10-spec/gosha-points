@@ -65,6 +65,14 @@ Ported end-to-end from the chat / BYOK / session core of [sorsama/deepseek-harne
 - **Key transport:** keys live in `localStorage` / native memory by default. Copy / Import setup JSON moves them to the kid's phone. Optional "Share keys via private repo" (off by default).
 - **Nav:** new **🤖 Learn AI** tab + a glowing CTA on the kid's Today screen.
 
+### 🧠 Parent AI Insights & Audit (`v2.4.0`)
+A parent-only weekly **analytics + AI coach** for the active kid (switch kids in Settings → Kids & Folders):
+
+- **Local tiles (no AI needed):** weekly score vs last week, flame streak, task completion %, balance, earned/deducted, top category, category that needs love.
+- **AI audit** (uses the same BYOK provider as Learn with AI): snapshot of the real week → structured advise with **Strengths**, **Watch-outs**, **3 concrete actions**, **praise & correction scripts**, **Magic Week suggestion**, and a calm extra-support flag.
+- ADHD-aware, non-shaming, EN/RU. Saved per week (`aiInsights`) and synced so both parents see the same audit.
+- Entry: glowing **🧠 AI Insights & Audit** CTA on the parent Today screen.
+
 ### ☁️ Self-Service Private Repo Sync (GitHub & GitLab)
 - **No central server, no third-party database, no hardcoded keys.**
 - Each family owns its own **private GitHub or GitLab repo** using its own Personal Access Token (stored strictly **on-device**, never pushed to Git).

@@ -1,5 +1,10 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.4.0 (2026-12-22)
+- **🧠 Parent AI Insights & Audit:** parent-only weekly analytics tiles (score vs last week, streak, task %, top / hard category, balance, earned/deducted) plus an AI coach that turns the real week JSON into strengths, watch-outs, 3 actions, praise/correction scripts, a Magic Week idea, and an extra-support flag.
+- Uses the same BYOK providers as Learn with AI. Audits are stored per week in `aiInsights` and synced between parents.
+- New **🧠 AI Insights** CTA on the parent Today screen. `versionCode` 16.
+
 ## v2.3.0 (2026-12-22)
 - **🤖 Learn with AI** — kid-facing AI tutor ported from the chat / BYOK / session core of [deepseek-harness-mobile](https://github.com/sorsama/deepseek-harness-mobile):
   - Six ADHD-friendly modes: Homework (Socratic, no ready answers), Quiz Me, Explain Simply, Language Lab, Story Time, Free Chat.

@@ -213,7 +213,8 @@
       aiProviders: [],
       aiSessions: [],
       aiUsage: {},
-      aiKeyRing: {}
+      aiKeyRing: {},
+      aiInsights: {}
     };
   }
 
@@ -292,6 +293,14 @@
       }
     });
 
+    const aiInsights = { ...(local.aiInsights || {}) };
+    Object.entries(remote.aiInsights || {}).forEach(([k, v]) => {
+      const prev = aiInsights[k];
+      if (!prev || Number(v?.updatedAt || 0) >= Number(prev?.updatedAt || 0)) {
+        aiInsights[k] = v;
+      }
+    });
+
     const aiConfigL = local.aiConfig || {};
     const aiConfigR = remote.aiConfig || {};
     const aiConfig = Number(aiConfigR.updatedAt || 0) > Number(aiConfigL.updatedAt || 0) ? aiConfigR : aiConfigL;
@@ -317,6 +326,7 @@
       aiProviders: mergeById(local.aiProviders, remote.aiProviders),
       aiSessions: mergeById(local.aiSessions, remote.aiSessions),
       aiUsage,
+      aiInsights,
       aiKeyRing: { ...(local.aiKeyRing || {}), ...(remote.aiKeyRing || {}) }
     };
   }

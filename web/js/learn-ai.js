@@ -187,11 +187,29 @@
       kidCanUse: true,
       temperature: 0.7,
       maxTokens: 2048,
+      enabledModels: (preset.models || []).slice(),
+      discoveredModels: [],
+      modelsFetchedAt: 0,
       createdAt: now,
       updatedAt: now,
       deletedAt: 0,
       ...(overrides || {})
     };
+  }
+
+  function modelsOf(provider) {
+    if (!provider) return [];
+    const en = Array.isArray(provider.enabledModels) ? provider.enabledModels.filter(Boolean) : [];
+    if (en.length) return en;
+    if (provider.model) return [provider.model];
+    return (presetByKind(provider.kind).models || []).slice();
+  }
+
+  function defaultModelOf(provider) {
+    if (!provider) return "";
+    const list = modelsOf(provider);
+    if (provider.model && list.includes(provider.model)) return provider.model;
+    return list[0] || provider.model || "";
   }
 
   // ========================= STORAGE =========================
@@ -558,6 +576,59 @@
     return streamOpenAI({ provider, apiKey, sys, msgs, signal, onDelta, onReasoning });
   }
 
+  const MODEL_HIDE = /(embed|whisper|tts|dall-e|davinci|babbage|text-embedding|moderation|audio|realtime|rerank|guard|clip)/i;
+
+  async function fetchModels(provider, apiKey) {
+    const style = provider.apiStyle || (presetByKind(provider.kind) || {}).apiStyle || "openai";
+    const preset = presetByKind(provider.kind) || {};
+    const base = trimSlash(provider.baseUrl || preset.baseUrl || "");
+    if (!base) throw new Error("missing base URL");
+    let res;
+    if (style === "anthropic") {
+      res = await fetch(`${base}/models`, {
+        headers: {
+          "x-api-key": apiKey || "",
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        }
+      });
+    } else if (style === "gemini") {
+      res = await fetch(`${base}/models?pageSize=200&key=${encodeURIComponent(apiKey || "")}`);
+    } else {
+      const headers = {};
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      if (provider.kind === "openrouter") {
+        headers["HTTP-Referer"] = "https://github.com/romangalaxys10-spec/gosha-points";
+        headers["X-Title"] = "Gosha Points — Learn with AI";
+      }
+      res = await fetch(`${base}/models`, { headers });
+    }
+    if (!res.ok) {
+      throw new Error(`${res.status} ${(await res.text().catch(() => "")).slice(0, 140)}`);
+    }
+    const json = await res.json();
+    let list = [];
+    if (style === "gemini") {
+      list = (json.models || [])
+        .filter((m) => !(m.supportedGenerationMethods || []).length || (m.supportedGenerationMethods || []).includes("generateContent"))
+        .map((m) => ({ id: String(m.name || "").replace(/^models\//, ""), name: m.displayName || m.name || "" }));
+    } else if (style === "anthropic") {
+      list = (json.data || []).map((m) => ({ id: m.id, name: m.display_name || m.id }));
+    } else {
+      const arr = json.data || json.models || [];
+      list = arr.map((m) => (typeof m === "string" ? { id: m, name: m } : { id: m.id || m.name, name: m.name || m.display_name || m.id || "" }));
+    }
+    const seen = new Set();
+    return list
+      .filter((m) => m.id)
+      .filter((m) => {
+        if (seen.has(m.id)) return false;
+        seen.add(m.id);
+        return true;
+      })
+      .filter((m) => !MODEL_HIDE.test(m.id) && !MODEL_HIDE.test(m.name || ""));
+  }
+
   async function testProvider(provider, apiKey) {
     const sys = "Reply with exactly: OK";
     const fake = [{ role: "user", content: "ping" }];
@@ -634,12 +705,14 @@
       ? providers
           .map((p) => {
             const hasKey = !!getKey(data, p.id);
+            const nMdl = Array.isArray(p.enabledModels) ? p.enabledModels.length : 0;
             return `<div class="ai-prov-row">
               <div class="ai-prov-ico">${esc(p.icon || "🤖")}</div>
               <div class="ai-prov-body">
                 <div class="ai-prov-name">${esc(p.name)} <small>${esc(p.model || "")}</small></div>
                 <div class="ai-prov-meta">
                   <span class="tag ${hasKey ? "tag-ok" : "tag-warn"}">${hasKey ? esc(t("aiKeySet")) : esc(t("aiKeyMissing"))}</span>
+                  ${nMdl ? `<span class="tag">🧬 ${nMdl}</span>` : ""}
                   ${p.kidCanUse === false ? `<span class="tag">${esc(t("aiParentOnly"))}</span>` : `<span class="tag tag-ok">${esc(t("aiKidCanUse"))}</span>`}
                 </div>
               </div>
@@ -871,7 +944,9 @@
     const preset = presetByKind(kind);
     const p = existing || makeProvider(kind);
     const isNew = !existing;
-    const models = (preset.models || []).concat(existing && existing.model && !preset.models.includes(existing.model) ? [existing.model] : []);
+    const initialModels = (p.discoveredModels && p.discoveredModels.length ? p.discoveredModels : (p.enabledModels && p.enabledModels.length ? p.enabledModels : (preset.models || []).map((id) => ({ id, name: id }))));
+    const initialEnabled = new Set(p.enabledModels && p.enabledModels.length ? p.enabledModels : (preset.models || []).slice());
+    if (p.model) initialEnabled.add(p.model);
 
     ctx.openModal(
       `${isNew ? t("aiAddProvider") : t("aiEditProvider")} · ${preset.icon} ${esc(preset.name)}`,
@@ -886,19 +961,34 @@
           <input id="aiPUrl" class="input" value="${esc(p.baseUrl || preset.baseUrl)}" placeholder="${esc(preset.baseUrl || "https://api.example.com/v1")}" />
         </div>
         <div class="field">
-          <label>${esc(t("aiProvModel"))}</label>
-          <input id="aiPModel" class="input" value="${esc(p.model || preset.defaultModel)}" list="aiModelList" />
-          <datalist id="aiModelList">
-            ${models.map((m) => `<option value="${esc(m)}"></option>`).join("")}
-          </datalist>
-        </div>
-        <div class="field">
           <label>${esc(t("aiProvKey"))} ${preset.keyUrl ? `<a href="${esc(preset.keyUrl)}" target="_blank" rel="noopener" style="font-size:11px;">↗ ${esc(t("aiGetKey"))}</a>` : ""}</label>
           <div class="input-with-btn">
             <input id="aiPKey" type="password" class="input" value="${esc(getKey(ctx.state.data, p.id))}" placeholder="${esc(preset.keyHint)}" autocomplete="off" />
             <button type="button" class="btn btn-soft" id="aiPEye">👁</button>
           </div>
         </div>
+
+        <div class="field">
+          <label>${esc(t("aiModelsTitle"))}</label>
+          <div class="btn-row" style="gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="aiFetchBtn">🧬 ${esc(t("aiFetchModels"))}</button>
+            <button type="button" class="btn btn-soft btn-sm" id="aiAllBtn">${esc(t("aiSelectAll"))}</button>
+            <button type="button" class="btn btn-soft btn-sm" id="aiNoneBtn">${esc(t("aiClearAll"))}</button>
+            <input id="aiMdlFilter" class="input" style="flex:1;min-width:120px;" placeholder="${esc(t("aiFilterModels"))}" />
+          </div>
+          <div id="aiMdlBox" class="ai-model-pick"></div>
+          <div id="aiMdlOut" class="card-sub"></div>
+          <div class="input-with-btn" style="margin-top:6px;">
+            <input id="aiMdlManual" class="input" placeholder="${esc(t("aiAddModelId"))}" />
+            <button type="button" class="btn btn-soft" id="aiMdlAdd">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>${esc(t("aiDefaultModel"))}</label>
+          <select id="aiPModel" class="select"></select>
+        </div>
+
         <div class="form-grid two-col">
           <div class="field">
             <label>${esc(t("aiTemperature"))}</label>
@@ -926,35 +1016,143 @@
       </div>
       `,
       (card) => {
+        let catalog = initialModels.slice();
+        const enabledSet = new Set(initialEnabled);
         const eye = card.querySelector("#aiPEye");
         eye.onclick = () => {
           const inp = card.querySelector("#aiPKey");
           inp.type = inp.type === "password" ? "text" : "password";
         };
         card.querySelector("#aiPCancel").onclick = ctx.closeModal;
-        card.querySelector("#aiPTest").onclick = async () => {
-          const out = card.querySelector("#aiPTestOut");
-          out.textContent = "⏳ " + t("aiTesting");
+
+        const box = card.querySelector("#aiMdlBox");
+        const out = card.querySelector("#aiMdlOut");
+        const defSel = card.querySelector("#aiPModel");
+        const filterInp = card.querySelector("#aiMdlFilter");
+
+        function currentEnabled() {
+          return catalog.map((m) => m.id).filter((id) => enabledSet.has(id));
+        }
+        function paintModels() {
+          const q = (filterInp.value || "").toLowerCase();
+          const shown = catalog.filter((m) => !q || (m.id + " " + (m.name || "")).toLowerCase().includes(q));
+          box.innerHTML = shown.length
+            ? shown.map((m) => `
+                <label class="ai-mdl-row">
+                  <input type="checkbox" data-mdl="${esc(m.id)}" ${enabledSet.has(m.id) ? "checked" : ""} />
+                  <span class="ai-mdl-id">${esc(m.id)}</span>
+                  ${m.name && m.name !== m.id ? `<small>${esc(m.name)}</small>` : ""}
+                </label>`
+              ).join("")
+            : `<div class="card-sub">${esc(t("aiNoModels"))}</div>`;
+          const enabled = currentEnabled();
+          const ids = catalog.map((m) => m.id);
+          const def = p.model && ids.includes(p.model) && enabledSet.has(p.model) ? p.model : (enabled[0] || ids[0] || preset.defaultModel || "");
+          defSel.innerHTML = (enabled.length ? enabled : ids).map((id) => `<option value="${esc(id)}" ${id === def ? "selected" : ""}>${esc(id)}</option>`).join("")
+            || `<option value="${esc(preset.defaultModel || "")}">${esc(preset.defaultModel || "")}</option>`;
+          out.textContent = catalog.length ? `${catalog.length} ${t("aiModelsFound")} · ${enabled.length} ${t("aiEnabledCount")}` : t("aiModelsHint");
+        }
+        box.addEventListener("change", (ev) => {
+          const id = ev.target && ev.target.dataset && ev.target.dataset.mdl;
+          if (!id) return;
+          if (ev.target.checked) enabledSet.add(id);
+          else enabledSet.delete(id);
+          paintModels();
+        });
+        filterInp.oninput = paintModels;
+        card.querySelector("#aiAllBtn").onclick = () => {
+          catalog.forEach((m) => enabledSet.add(m.id));
+          paintModels();
+        };
+        card.querySelector("#aiNoneBtn").onclick = () => {
+          enabledSet.clear();
+          paintModels();
+        };
+
+        async function doFetch() {
+          const btn = card.querySelector("#aiFetchBtn");
+          const key = card.querySelector("#aiPKey").value.trim();
+          btn.disabled = true;
+          out.textContent = "⏳ " + t("aiFetchingModels");
           const tmp = {
             ...p,
+            kind,
+            apiStyle: preset.apiStyle,
+            baseUrl: card.querySelector("#aiPUrl").value.trim() || preset.baseUrl
+          };
+          try {
+            const list = await fetchModels(tmp, key);
+            if (!list.length) throw new Error(t("aiNoModels"));
+            catalog = list;
+            const keep = new Set(list.map((m) => m.id));
+            Array.from(enabledSet).forEach((id) => {
+              if (!keep.has(id)) enabledSet.delete(id);
+            });
+            if (!enabledSet.size) {
+              const pref = p.model && keep.has(p.model) ? p.model : list[0].id;
+              enabledSet.add(pref);
+            }
+            paintModels();
+            out.textContent = `✅ ${list.length} ${t("aiModelsFound")}`;
+            if (window.GoshaASMR) window.GoshaASMR.sparkle();
+          } catch (e) {
+            out.textContent = `⚠️ ${e.message || t("aiFetchFail")} — ${t("aiModelsHint")}`;
+          } finally {
+            btn.disabled = false;
+          }
+        }
+        card.querySelector("#aiFetchBtn").onclick = doFetch;
+        card.querySelector("#aiMdlAdd").onclick = () => {
+          const inp = card.querySelector("#aiMdlManual");
+          const id = (inp.value || "").trim();
+          if (!id) return;
+          if (!catalog.some((m) => m.id === id)) catalog.push({ id, name: id });
+          enabledSet.add(id);
+          inp.value = "";
+          paintModels();
+        };
+
+        paintModels();
+        // Auto-fetch if we already have a key (existing provider or pasted)
+        if (!isNew && getKey(ctx.state.data, p.id)) {
+          doFetch();
+        }
+
+        card.querySelector("#aiPTest").onclick = async () => {
+          const tout = card.querySelector("#aiPTestOut");
+          tout.textContent = "⏳ " + t("aiTesting");
+          const tmp = {
+            ...p,
+            kind,
+            apiStyle: preset.apiStyle,
             baseUrl: card.querySelector("#aiPUrl").value,
-            model: card.querySelector("#aiPModel").value,
-            apiStyle: preset.apiStyle
+            model: defSel.value || preset.defaultModel
           };
           try {
             const r = await testProvider(tmp, card.querySelector("#aiPKey").value.trim());
-            out.textContent = r.ok ? `✅ ${t("aiTestOk")} "${r.sample}"` : `❌ ${t("aiTestFail")}`;
+            tout.textContent = r.ok ? `✅ ${t("aiTestOk")} "${r.sample}"` : `❌ ${t("aiTestFail")}`;
             if (window.GoshaASMR) window.GoshaASMR.sparkle();
+            if (!catalog.length || card.querySelector("#aiPKey").value.trim()) doFetch();
           } catch (e) {
-            out.textContent = `❌ ${e.message || t("aiTestFail")}`;
+            tout.textContent = `❌ ${e.message || t("aiTestFail")}`;
           }
         };
+
         card.querySelector("#aiPSave").onclick = () => {
           const key = card.querySelector("#aiPKey").value.trim();
+          const enabled = currentEnabled();
+          const model = defSel.value || enabled[0] || preset.defaultModel;
+          if (!enabled.length && !model) {
+            ctx.showToast(t("aiNoModels"), "error");
+            return;
+          }
           const patch = {
             name: card.querySelector("#aiPName").value.trim() || preset.name,
             baseUrl: card.querySelector("#aiPUrl").value.trim(),
-            model: card.querySelector("#aiPModel").value.trim() || preset.defaultModel,
+            model,
+            enabledModels: enabled.length ? enabled : [model].filter(Boolean),
+            discoveredModels: catalog.map((m) => m.id),
+            modelsFetchedAt: catalog.length ? Date.now() : p.modelsFetchedAt || 0,
             temperature: Number(card.querySelector("#aiPTemp").value || 0.7),
             maxTokens: Number(card.querySelector("#aiPMax").value || 2048),
             kidCanUse: !!card.querySelector("#aiPKid").checked,
@@ -1039,7 +1237,7 @@
     }
     const canNew = !kid || cfg.kidCanNewSession !== false;
     if (!session && canNew) {
-      session = newSession("homework", cfg.defaultProviderId || provs[0].id, provs[0].model);
+      session = newSession("homework", cfg.defaultProviderId || provs[0].id, defaultModelOf(provs[0]));
       if (!Array.isArray(data.aiSessions)) data.aiSessions = [];
       data.aiSessions.push(session);
       saveActiveId(session.id);
@@ -1062,7 +1260,10 @@
     const usage = usageToday(data);
     const provider = provs.find((p) => p.id === (session ? session.providerId : "")) || provs.find((p) => p.id === cfg.defaultProviderId) || provs[0];
     session.providerId = provider.id;
-    if (!session.model) session.model = provider.model;
+    const allowedModels = modelsOf(provider);
+    if (!session.model || !allowedModels.includes(session.model)) {
+      session.model = defaultModelOf(provider);
+    }
 
     const msgs = session ? session.messages || [] : [];
     const modeChips = modes
@@ -1125,15 +1326,14 @@
           cfg.kidCanPickModel !== false || !kid
             ? `<div class="ai-model-bar">
                 <span class="ai-model-label">${esc(t("aiModel"))}:</span>
-                <select id="aiProvSel" class="select" style="max-width:180px;">
+                <select id="aiProvSel" class="select" style="max-width:170px;">
                   ${provs.map((p) => `<option value="${esc(p.id)}" ${p.id === provider.id ? "selected" : ""}>${esc(p.icon)} ${esc(p.name)}</option>`).join("")}
                 </select>
-                <input id="aiModelInp" class="input" style="max-width:200px;flex:1;" value="${esc(provider.model || "")}" list="aiMdlList" />
-                <datalist id="aiMdlList">
-                  ${(presetByKind(provider.kind).models || []).concat([provider.model]).filter(Boolean).map((m) => `<option value="${esc(m)}"></option>`).join("")}
-                </datalist>
+                <select id="aiModelSel" class="select" style="flex:1;min-width:140px;max-width:220px;">
+                  ${allowedModels.map((m) => `<option value="${esc(m)}" ${m === session.model ? "selected" : ""}>${esc(m)}</option>`).join("")}
+                </select>
               </div>`
-            : `<div class="ai-model-bar"><span class="ai-model-label">${esc(provider.icon)} ${esc(provider.name)} · ${esc(provider.model)}</span></div>`
+            : `<div class="ai-model-bar"><span class="ai-model-label">${esc(provider.icon)} ${esc(provider.name)} · ${esc(session.model)}</span></div>`
         }
       </section>
 
@@ -1200,17 +1400,17 @@
         const p = provs.find((x) => x.id === provSel.value);
         if (!p || !session) return;
         session.providerId = p.id;
-        session.model = p.model;
+        session.model = defaultModelOf(p);
         commitData();
         refresh();
       };
     }
-    const modelInp = container.querySelector("#aiModelInp");
-    if (modelInp) {
-      modelInp.onchange = () => {
+    const modelSel = container.querySelector("#aiModelSel");
+    if (modelSel) {
+      modelSel.onchange = () => {
         if (session) {
-          session.model = modelInp.value.trim() || provider.model;
-          provider.model = session.model;
+          session.model = modelSel.value;
+          provider.model = modelSel.value;
           commitData();
         }
       };
@@ -1540,6 +1740,9 @@ Only if the snapshot shows a real pattern (week under 30% of target, several fai
     systemPrompt,
     insightsSystemPrompt,
     generateInsights,
-    mdToHtml
+    mdToHtml,
+    fetchModels,
+    modelsOf,
+    defaultModelOf
   };
 })();

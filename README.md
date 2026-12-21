@@ -61,6 +61,7 @@ Ported end-to-end from the chat / BYOK / session core of [sorsama/deepseek-harne
 - **Streaming replies** (SSE), stop button, reasoning folding (DeepSeek R1 / Claude thinking), lite markdown, photo attachments (vision models).
 - **Sessions drawer** with rename-by-first-message, delete, and full **family-repo sync** so parents can review every chat.
 - **Parent BYOK (Settings → 🤖 Learn with AI):** DeepSeek, OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, Z.AI / GLM, Mistral, Together, or any OpenAI-compatible base URL.
+- **Model auto-fetch (`v2.6.0`):** after the API key is in, tap **🧬 Fetch models** (or it runs automatically on edit). Tick the models the app may use — the same list is the picker on the parent and kid side. Default model + manual ID add included.
 - **Safety by construction:** kid never sees API keys; daily message limit; mode whitelist; parent extra system prompt; kid-friendly system prompts baked in (EN + RU).
 - **Key transport:** keys live in `localStorage` / native memory by default. Copy / Import setup JSON moves them to the kid's phone. Optional "Share keys via private repo" (off by default).
 - **Nav:** new **🤖 Learn AI** tab + a glowing CTA on the kid's Today screen.

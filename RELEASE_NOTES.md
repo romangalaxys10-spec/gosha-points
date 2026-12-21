@@ -1,5 +1,11 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.6.0 (2026-12-22)
+- **Model auto-fetch for BYOK:** after the key is saved/pasted, **🧬 Fetch models** hits the provider's `/models` (OpenAI-compatible, Anthropic, Gemini), filters embeddings/audio/image junk, and shows a tick-list.
+- Parents choose which models are **enabled for the app** — the same list is the model picker on parent and kid Learn screens (no free-text model on the kid side).
+- Default model, select all / none, filter, and manual model-ID add for custom providers.
+- Provider row shows `🧬 N` enabled models. `versionCode` 18.
+
 ## v2.5.0 (2026-12-22)
 - **🧘 ADHD Trainer:** 9 kid tools (check-in, task slicer, brain dump, box breathing, 5-4-3-2-1, big feelings, body double, energy match, win jar). AI tools use the existing BYOK. Offline tools always work.
 - **Parent ADHD situation report:** tool usage, before→after, AI weekly snapshot / what helped / patterns / 3 actions / how to talk / professional-support flag. Synced between parents. Not a diagnosis.

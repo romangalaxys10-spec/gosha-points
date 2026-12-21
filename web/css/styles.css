@@ -2752,6 +2752,47 @@ body {
   font-weight: 800;
   color: var(--text-2);
 }
+.ai-model-pick {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  margin-top: 8px;
+  padding: 4px;
+}
+.ai-mdl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 0;
+}
+.ai-mdl-row:hover {
+  background: var(--surface-3);
+}
+.ai-mdl-row input {
+  flex: 0 0 auto;
+}
+.ai-mdl-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-mdl-row small {
+  color: var(--text-3);
+  margin-left: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}
 
 .ai-limit-pill {
   display: inline-flex;

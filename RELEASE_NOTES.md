@@ -1,5 +1,14 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.2.0 (2026-12-21)
+- **Modular Telegram Core Plugin (`web/js/telegram-plugin.js` & `plugins/telegram/`):**
+  - Clean ON/OFF plugin card inside **Settings → Telegram Core Plugin** (Bot Token, Family Chat ID, optional Mom/Dad/Kid `@usernames`, **Save & Send Test**).
+  - Real-time **Telegram Bot alerts** for family messages and call invites.
+  - One-tap **`✈️ Telegram`** deep links (`tg://resolve?domain=...`) directly in the Chat header to open native Telegram chats/calls (`tdesktop` / Android / iOS).
+- **Photo & File Transfer (`📎` Attach in Chat):**
+  - Uploads photos/homework/PDFs straight into the family's private GitHub/GitLab repo under **`kids/<slug>/files/<name>`**.
+  - Optionally forwards files simultaneously to your family Telegram group via `sendDocument`.
+
 ## v2.1.0 (2026-12-21)
 - **Built-in Family Messenger (`💬 Chat` tab):** Real-time synced private messages between Mother, Father/Partner, and Kids stored inside `data.json` on the family's private GitHub/GitLab repo. Includes quick praise stickers, unread badge counts, and ASMR send chimes.
 - **In-App Voice & Video Calls (`📞 Call` / `📹 Video`):** Encrypted WebRTC family rooms (deterministic private room ID derived from family repo + pair codes) embedded directly inside the APK via Jitsi WebRTC with **Open in Browser** fallback.

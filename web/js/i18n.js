@@ -364,7 +364,22 @@
       callInviteVoice: "Started a Voice Call — tap Join!",
       callInviteVideo: "Started a Video Call — tap Join!",
       callRoomTitle: "Family Call",
-      quickChatChips: ["❤️ Proud of you!", "🔥 Great job!", "📚 Time for homework", "✅ Done!", "🤗 Miss you!"]
+      quickChatChips: ["❤️ Proud of you!", "🔥 Great job!", "📚 Time for homework", "✅ Done!", "🤗 Miss you!"],
+      tgPluginTitle: "Telegram Core Plugin",
+      tgPluginSub: "Send instant alerts, files & open Telegram chats/calls (tdesktop / mobile).",
+      tgEnableLabel: "Enable Telegram Plugin",
+      tgBotToken: "Bot Token (from @BotFather)",
+      tgChatId: "Family Chat / Group ID",
+      tgMomUser: "Mom @username (optional)",
+      tgDadUser: "Dad @username (optional)",
+      tgKidUser: "Kid @username (optional)",
+      tgSaveTest: "Save & Send Test",
+      tgSaved: "Telegram plugin saved!",
+      tgTestSent: "Test message sent to Telegram!",
+      tgFileUploading: "Uploading file…",
+      tgFileSent: "File shared!",
+      tgOpenBtn: "Telegram",
+      tgAttachBtn: "Attach file"
     },
     ru: {
       appTitle: "Баллы и цели",
@@ -730,7 +745,22 @@
       callInviteVoice: "Начал(а) аудиозвонок — нажмите чтобы войти!",
       callInviteVideo: "Начал(а) видеозвонок — нажмите чтобы войти!",
       callRoomTitle: "Семейный звонок",
-      quickChatChips: ["❤️ Горжусь тобой!", "🔥 Молодец!", "📚 Пора за уроки", "✅ Готово!", "🤗 Скучаю!"]
+      quickChatChips: ["❤️ Горжусь тобой!", "🔥 Молодец!", "📚 Пора за уроки", "✅ Готово!", "🤗 Скучаю!"],
+      tgPluginTitle: "Плагин Telegram Core",
+      tgPluginSub: "Мгновенные уведомления, файлы и переход в чаты/звонки Telegram (tdesktop / mobile).",
+      tgEnableLabel: "Включить плагин Telegram",
+      tgBotToken: "Токен бота (от @BotFather)",
+      tgChatId: "ID семейного чата / группы",
+      tgMomUser: "@username мамы (необяз.)",
+      tgDadUser: "@username папы (необяз.)",
+      tgKidUser: "@username ребёнка (необяз.)",
+      tgSaveTest: "Сохранить и тест",
+      tgSaved: "Плагин Telegram сохранён!",
+      tgTestSent: "Тест отправлен в Telegram!",
+      tgFileUploading: "Загружаем файл…",
+      tgFileSent: "Файл отправлен!",
+      tgOpenBtn: "Telegram",
+      tgAttachBtn: "Прикрепить файл"
     }
   };
 

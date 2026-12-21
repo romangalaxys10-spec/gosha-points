@@ -630,6 +630,50 @@
     return { repo: "", branch: "main", kids: [] };
   }
 
+  async function uploadKidFile(cfg, fileName, base64Content) {
+    const safeName = `${Date.now()}_${String(fileName || "file").replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const slug = slugifyKid(cfg.kidSlug || "gosha");
+    const relPath = `kids/${slug}/files/${safeName}`;
+    if (cfg.provider === "gitlab") {
+      const base = trimSlash(cfg.serverUrl || "https://gitlab.com") || "https://gitlab.com";
+      const project = encodeURIComponent(normalizeRepo(cfg.repo));
+      const path = encodeURIComponent(relPath);
+      const res = await fetch(`${base}/api/v4/projects/${project}/repository/files/${path}`, {
+        method: "POST",
+        headers: {
+          "PRIVATE-TOKEN": cfg.token.trim(),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          branch: (cfg.branch || "main").trim(),
+          encoding: "base64",
+          content: base64Content,
+          commit_message: `Upload file ${safeName}`
+        })
+      });
+      if (!res.ok) throw new Error(`GitLab upload ${res.status}`);
+      return { path: relPath, name: safeName };
+    }
+    const base = trimSlash(cfg.serverUrl || "https://api.github.com") || "https://api.github.com";
+    const repo = normalizeRepo(cfg.repo);
+    const encPath = relPath.split("/").map(encodeURIComponent).join("/");
+    const res = await fetch(`${base}/repos/${repo}/contents/${encPath}`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${cfg.token.trim()}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: `Upload file ${safeName}`,
+        content: base64Content,
+        branch: (cfg.branch || "main").trim()
+      })
+    });
+    if (!res.ok) throw new Error(`GitHub upload ${res.status}`);
+    return { path: relPath, name: safeName };
+  }
+
   window.GoshaSync = {
     createSyncEngine,
     createPrivateRepo,
@@ -639,6 +683,7 @@
     saveKidsIndex,
     autoSetupFamilyRepo,
     discoverFamilyRepo,
+    uploadKidFile,
     isConfigured,
     normalizeRepo
   };

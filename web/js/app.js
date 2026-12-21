@@ -221,6 +221,7 @@
   }
 
   const ASMR = window.GoshaASMR;
+  const TG = window.GoshaTelegramPlugin;
 
   function floatPop(text, isDown) {
     const el = document.createElement("div");
@@ -3149,6 +3150,34 @@
         </div>
       </section>
 
+      <!-- Telegram Core Plugin Card -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">✈️ ${esc(t("tgPluginTitle"))}</h2>
+            <p class="card-sub">${esc(t("tgPluginSub"))}</p>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:12px;">
+            <input type="checkbox" id="tgEnabled" ${TG && TG.loadConfig().enabled ? "checked" : ""} />
+            ${esc(TG && TG.loadConfig().enabled ? "ON" : "OFF")}
+          </label>
+        </div>
+        <div class="form-grid">
+          <div class="form-grid two-col">
+            <div class="field"><label>${esc(t("tgBotToken"))}</label><input id="tgBotTok" type="password" class="input" value="${esc(TG ? TG.loadConfig().botToken : "")}" placeholder="123456:ABC-..." autocomplete="off" /></div>
+            <div class="field"><label>${esc(t("tgChatId"))}</label><input id="tgChatId" class="input" value="${esc(TG ? TG.loadConfig().chatId : "")}" placeholder="-1001234567890" /></div>
+          </div>
+          <div class="form-grid two-col">
+            <div class="field"><label>${esc(t("tgMomUser"))}</label><input id="tgMomU" class="input" value="${esc(TG ? TG.loadConfig().momUsername : "")}" placeholder="@mom_name" /></div>
+            <div class="field"><label>${esc(t("tgDadUser"))}</label><input id="tgDadU" class="input" value="${esc(TG ? TG.loadConfig().dadUsername : "")}" placeholder="@dad_name" /></div>
+          </div>
+          <div class="field"><label>${esc(t("tgKidUser"))}</label><input id="tgKidU" class="input" value="${esc(TG ? TG.loadConfig().kidUsername : "")}" placeholder="@kid_name" /></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="tgSaveBtn">✈️ ${esc(t("tgSaveTest"))}</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Profile & Appearance -->
       <section class="card">
         <div class="card-header"><h2 class="card-title">👦 ${esc(t("settingsProfile"))}</h2></div>
@@ -3454,6 +3483,32 @@
       else if (r && r.error) showToast(r.error, "error");
     };
 
+    const tgSaveBtn = container.querySelector("#tgSaveBtn");
+    if (tgSaveBtn && TG) {
+      tgSaveBtn.onclick = async () => {
+        const nextTg = {
+          enabled: container.querySelector("#tgEnabled").checked,
+          botToken: container.querySelector("#tgBotTok").value.trim(),
+          chatId: container.querySelector("#tgChatId").value.trim(),
+          momUsername: container.querySelector("#tgMomU").value.trim(),
+          dadUsername: container.querySelector("#tgDadU").value.trim(),
+          kidUsername: container.querySelector("#tgKidU").value.trim(),
+          notifyEvents: true
+        };
+        TG.saveConfig(nextTg);
+        showToast(t("tgSaved"), "success");
+        if (TG.isReady(nextTg)) {
+          try {
+            await TG.sendMessage(`✅ ${childName()} Points & Goals — Telegram Core Plugin connected!`, nextTg);
+            showToast(t("tgTestSent"), "success");
+          } catch (e) {
+            showToast(e.message || "Error", "error");
+          }
+        }
+        renderSettings(container);
+      };
+    }
+
     // Profile save
     container.querySelector("#pfSaveBtn").onclick = () => {
       requireUnlocked(() => {
@@ -3702,6 +3757,9 @@
     state.prefs.chatSeenAt = now;
     S.savePrefs(state.prefs);
     commitData();
+    if (TG && TG.isReady()) {
+      TG.notify(`${myName}: ${clean}`);
+    }
     if (ASMR) ASMR.whoosh();
     haptic();
     render();
@@ -3743,6 +3801,12 @@
     const myRole = isKid() ? "kid" : state.prefs.role || "mom";
     const chips = t("quickChatChips") || [];
 
+    const tgCfg = TG ? TG.loadConfig() : {};
+    const tgBtns = [];
+    if (tgCfg.momUsername && isKid()) tgBtns.push(`<button type="button" class="btn btn-soft btn-sm" data-tg-open="${esc(tgCfg.momUsername)}">✈️ ${esc(momDisplayName())}</button>`);
+    if (tgCfg.dadUsername && isKid()) tgBtns.push(`<button type="button" class="btn btn-soft btn-sm" data-tg-open="${esc(tgCfg.dadUsername)}">✈️ ${esc(dadDisplayName())}</button>`);
+    if (tgCfg.kidUsername && !isKid()) tgBtns.push(`<button type="button" class="btn btn-soft btn-sm" data-tg-open="${esc(tgCfg.kidUsername)}">✈️ ${esc(kidDisplayName())}</button>`);
+
     container.innerHTML = `
       <section class="card">
         <div class="card-header">
@@ -3750,6 +3814,7 @@
             <h2 class="card-title">💬 ${esc(t("chatTitle"))}</h2>
             <p class="card-sub">${esc(t("chatSub"))}</p>
           </div>
+          ${tgBtns.length ? `<div class="btn-row" style="gap:5px;">${tgBtns.join("")}</div>` : ""}
         </div>
         <div class="call-bar" style="margin-bottom:12px;">
           <button type="button" class="btn btn-success" id="btnVoiceCall">📞 ${esc(t("voiceCallBtn"))}</button>
@@ -3783,6 +3848,7 @@
           ${chips.map((c) => `<button type="button" class="preset-chip" data-qchat="${esc(c)}">${esc(c)}</button>`).join("")}
         </div>
         <form id="chatForm" class="chat-composer">
+          <button type="button" class="btn btn-soft" id="chatAttachBtn" title="${esc(t("tgAttachBtn"))}" style="padding:0 12px;">📎</button>
           <input id="chatInput" class="input" placeholder="${esc(t("chatPlaceholder"))}" autocomplete="off" />
           <button type="submit" class="btn btn-primary">${esc(t("chatSend"))}</button>
         </form>
@@ -3808,6 +3874,16 @@
     container.querySelectorAll("[data-qchat]").forEach((btn) => {
       btn.onclick = () => sendChatMessage(btn.dataset.qchat, "text", "");
     });
+    container.querySelectorAll("[data-tg-open]").forEach((btn) => {
+      btn.onclick = () => { if (TG) TG.openDeepLink(btn.dataset.tgOpen); };
+    });
+    const attachBtn = container.querySelector("#chatAttachBtn");
+    if (attachBtn) {
+      attachBtn.onclick = () => {
+        const fi = document.getElementById("chatFileInput");
+        if (fi) fi.click();
+      };
+    }
     container.querySelector("#chatForm").onsubmit = (ev) => {
       ev.preventDefault();
       const inp = container.querySelector("#chatInput");
@@ -3895,6 +3971,38 @@
       if (r && r.ok) showToast(t("syncComplete"), "success");
       else if (r && r.error) showToast(r.error, "error");
     };
+
+    const chatFi = document.getElementById("chatFileInput");
+    if (chatFi) {
+      chatFi.onchange = async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+        showToast(t("tgFileUploading"));
+        let sharedNote = `📎 ${file.name}`;
+        try {
+          if (TG && TG.isReady()) {
+            await TG.sendDocument(file, `${isKid() ? kidDisplayName() : parentDisplayName()}: ${file.name}`);
+            sharedNote += " (Telegram)";
+          }
+          if (window.GoshaSync.isConfigured(state.syncCfg)) {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const r = new FileReader();
+              r.onload = () => resolve(String(r.result || ""));
+              r.onerror = reject;
+              r.readAsDataURL(file);
+            });
+            const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+            const up = await window.GoshaSync.uploadKidFile(state.syncCfg, file.name, b64);
+            sharedNote = `📎 ${file.name} (${up.path})`;
+          }
+          sendChatMessage(sharedNote, "text", "");
+          showToast(t("tgFileSent"), "success");
+        } catch (e) {
+          showToast(e.message || "Error", "error");
+        }
+      };
+    }
 
     document.getElementById("importFileInput").onchange = (ev) => {
       const file = ev.target.files && ev.target.files[0];

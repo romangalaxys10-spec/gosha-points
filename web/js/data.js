@@ -171,6 +171,18 @@
       weekPlans: {}, // { "2026-12-21": { target, focuses:[], days:{ "2026-12-21": { theme, missions:[{id,icon,title,pts,catId}] } }, updatedAt } }
       entries: withDemo ? buildDemoEntries() : [],
       redemptions: [], // { id, rewardId, title, icon, cost, date, createdAt, updatedAt, deletedAt? }
+      messages: withDemo ? [
+        {
+          id: `msg_welcome_${toDateKey(new Date())}`,
+          senderRole: "mom",
+          senderName: "Mom",
+          text: "Welcome to your new Goals & Quests app, Gosha! You've got this! ⭐",
+          kind: "text",
+          room: "",
+          createdAt: now - 300000,
+          updatedAt: now - 300000
+        }
+      ] : [],
       requests: withDemo ? [
         {
           id: `req_demo_${toDateKey(new Date())}`,
@@ -272,6 +284,7 @@
       weekPlans,
       entries: mergeById(local.entries, remote.entries),
       redemptions: mergeById(local.redemptions, remote.redemptions),
+      messages: mergeById(local.messages, remote.messages),
       requests: mergeById(local.requests, remote.requests)
     };
   }

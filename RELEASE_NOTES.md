@@ -1,5 +1,10 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.1.0 (2026-12-21)
+- **Built-in Family Messenger (`💬 Chat` tab):** Real-time synced private messages between Mother, Father/Partner, and Kids stored inside `data.json` on the family's private GitHub/GitLab repo. Includes quick praise stickers, unread badge counts, and ASMR send chimes.
+- **In-App Voice & Video Calls (`📞 Call` / `📹 Video`):** Encrypted WebRTC family rooms (deterministic private room ID derived from family repo + pair codes) embedded directly inside the APK via Jitsi WebRTC with **Open in Browser** fallback.
+- **Android Runtime Camera/Mic Permissions:** Added `CAMERA`, `RECORD_AUDIO`, and `MODIFY_AUDIO_SETTINGS` in `AndroidManifest.xml` (with `required="false"` hardware features so camera-less tablets still install) plus `WebChromeClient.onPermissionRequest()` and `openExternalUrl()` in `MainActivity.java`.
+
 ## v2.0.0 (2026-12-21)
 - **Self-service private repo auto-setup:** Mother enters her GitHub or GitLab Personal Access Token, and the app automatically creates (or reuses) a private repository, creates `kids/<kid-slug>/data.json`, updates `kids/index.json`, and turns on real-time sync (`15s` default).
 - **Multi-kid folders:** Add multiple kids from **Settings → Kids & Folders → `+ Add Kid`**; each kid gets an isolated JSON file inside the family's private repo.

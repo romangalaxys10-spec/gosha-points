@@ -49,6 +49,11 @@ A fun **4-step interactive wizard** for parents to plan the upcoming week (`Mon�
 3. Use **`✨ Auto-Fill 7 Days`** or customize each day's **Theme** (`Study Power`, `Home Team`, `Listen First`, `Test Prep`, `Family Day`, `Chill & Earn`) and missions.
 4. Review total missions & possible points → **`🪄 Launch Magic Week!`** (saves, syncs, and launches confetti).
 
+### 💬 Built-in Family Messenger, Voice & Video Calls (`v2.1.0`)
+- **Family Chat Tab:** Private, synced text messages and one-tap praise stickers (`❤️ Proud of you!`, `🔥 Great job!`, `📚 Time for homework`, `✅ Done!`, `🤗 Miss you!`) with live unread badge count and ASMR send sounds.
+- **Voice & Video Calls:** Tap **`📞 Voice Call`** or **`📹 Video Call`** inside the Chat tab to post a live **Join Call** invite card and open an encrypted, family-only WebRTC room (derived from your private repo & pair codes) right inside the app — zero servers to host!
+- **Android Media Support:** Includes runtime `CAMERA` and `RECORD_AUDIO` permission handling plus an **Open in Browser** fallback button.
+
 ### ☁️ Self-Service Private Repo Sync (GitHub & GitLab)
 - **No central server, no third-party database, no hardcoded keys.**
 - Each family owns its own **private GitHub or GitLab repo** using its own Personal Access Token (stored strictly **on-device**, never pushed to Git).

@@ -2336,6 +2336,81 @@ body {
   color: var(--primary);
 }
 
+/* ==================== FAMILY MESSENGER & VIDEO CALLS ==================== */
+.call-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.chat-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 6px 2px;
+}
+
+.chat-bubble {
+  max-width: 84%;
+  padding: 10px 13px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  color: var(--text);
+  align-self: flex-start;
+  box-shadow: 0 2px 8px rgba(22, 30, 49, 0.05);
+}
+
+.chat-bubble.mine {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #3B5BDB 0%, #5C7CFA 100%);
+  color: #FFFFFF;
+}
+
+.chat-bubble.call-invite {
+  background: linear-gradient(135deg, rgba(15, 157, 104, 0.14), rgba(59, 91, 219, 0.12));
+  border: 1.5px solid rgba(15, 157, 104, 0.35);
+  color: var(--text);
+  align-self: stretch;
+  max-width: 100%;
+}
+
+.chat-meta {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.72;
+  margin-bottom: 3px;
+}
+
+.chat-text {
+  font-size: 14px;
+  line-height: 1.38;
+  word-wrap: break-word;
+}
+
+.chat-composer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.call-iframe-wrap {
+  width: 100%;
+  height: 62vh;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0D1220;
+  border: 1px solid var(--border);
+}
+
+.call-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 /* Narrow phone topbar polish */
 @media (max-width: 480px) {
   .topbar {

@@ -349,7 +349,22 @@
       selectKidPrompt: "Select your kid:",
       noKidsFound: "No family repo found yet. Set it up on Mom's phone first or enter owner/repo.",
       kidConnectedToast: "Connected & synced!",
-      activeKidLabel: "Active kid"
+      activeKidLabel: "Active kid",
+      navChat: "Chat",
+      chatTitle: "Family Messenger",
+      chatSub: "Private messages, voice & video calls",
+      chatPlaceholder: "Write a message…",
+      chatSend: "Send",
+      chatEmpty: "Say hi to start your family chat!",
+      voiceCallBtn: "Voice Call",
+      videoCallBtn: "Video Call",
+      callJoinBtn: "Join Call",
+      callEndBtn: "End Call",
+      callOpenExt: "Open in Browser",
+      callInviteVoice: "Started a Voice Call — tap Join!",
+      callInviteVideo: "Started a Video Call — tap Join!",
+      callRoomTitle: "Family Call",
+      quickChatChips: ["❤️ Proud of you!", "🔥 Great job!", "📚 Time for homework", "✅ Done!", "🤗 Miss you!"]
     },
     ru: {
       appTitle: "Баллы и цели",
@@ -700,7 +715,22 @@
       selectKidPrompt: "Выберите ребёнка:",
       noKidsFound: "Семейный репо не найден. Сначала создайте его на телефоне мамы или укажите owner/repo.",
       kidConnectedToast: "Подключено и синхронизировано!",
-      activeKidLabel: "Активный ребёнок"
+      activeKidLabel: "Активный ребёнок",
+      navChat: "Чат",
+      chatTitle: "Семейный чат",
+      chatSub: "Личные сообщения, аудио и видеозвонки",
+      chatPlaceholder: "Напишите сообщение…",
+      chatSend: "Отпр.",
+      chatEmpty: "Напишите привет, чтобы начать чат!",
+      voiceCallBtn: "Звонок",
+      videoCallBtn: "Видео",
+      callJoinBtn: "Присоединиться",
+      callEndBtn: "Завершить",
+      callOpenExt: "В браузере",
+      callInviteVoice: "Начал(а) аудиозвонок — нажмите чтобы войти!",
+      callInviteVideo: "Начал(а) видеозвонок — нажмите чтобы войти!",
+      callRoomTitle: "Семейный звонок",
+      quickChatChips: ["❤️ Горжусь тобой!", "🔥 Молодец!", "📚 Пора за уроки", "✅ Готово!", "🤗 Скучаю!"]
     }
   };
 

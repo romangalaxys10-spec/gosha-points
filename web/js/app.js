@@ -1086,6 +1086,7 @@
       { id: "today", icon: kid ? "🎮" : "⭐", label: t("navToday"), badge: pendCount },
       { id: "week", icon: "📅", label: t("navWeek"), badge: 0 },
       { id: "goals", icon: "🎯", label: kid ? t("kidQuestsTitle") : t("navGoals"), badge: 0 },
+      { id: "chat", icon: "💬", label: t("navChat"), badge: unreadChatCount() },
       { id: "history", icon: "📜", label: t("navHistory"), badge: 0 }
     ];
     if (!kid) {
@@ -3650,6 +3651,173 @@
     });
   }
 
+  function activeMessages() {
+    return (state.data.messages || [])
+      .filter((m) => !m.deletedAt)
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+
+  function unreadChatCount() {
+    if (state.tab === "chat") return 0;
+    const seenAt = Number(state.prefs.chatSeenAt || 0);
+    const myRole = isKid() ? "kid" : state.prefs.role || "mom";
+    return activeMessages().filter((m) => Number(m.createdAt || 0) > seenAt && m.senderRole !== myRole).length;
+  }
+
+  function familyCallRoomId() {
+    const seed = [
+      state.syncCfg.repo || "local-family",
+      state.syncCfg.kidSlug || "gosha",
+      state.data.pairing?.motherCode || "M",
+      state.data.pairing?.sonCode || "S"
+    ].join("|");
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < seed.length; i++) {
+      const ch = seed.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 0x01000193);
+      h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b);
+    }
+    const hex = ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0"));
+    return `GoshaFamily-${hex}`;
+  }
+
+  function sendChatMessage(text, kind, room) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    if (!Array.isArray(state.data.messages)) state.data.messages = [];
+    const now = Date.now();
+    const myRole = isKid() ? "kid" : state.prefs.role || "mom";
+    const myName = isKid() ? kidDisplayName() : parentDisplayName();
+    state.data.messages.push({
+      id: D.uid("msg"),
+      senderRole: myRole,
+      senderName: myName,
+      text: clean,
+      kind: kind || "text",
+      room: room || "",
+      createdAt: now,
+      updatedAt: now
+    });
+    state.prefs.chatSeenAt = now;
+    S.savePrefs(state.prefs);
+    commitData();
+    if (ASMR) ASMR.whoosh();
+    haptic();
+    render();
+  }
+
+  function openCallModal(roomId, isVideo) {
+    const room = roomId || familyCallRoomId();
+    const displayName = encodeURIComponent(isKid() ? kidDisplayName() : parentDisplayName());
+    const url = `https://meet.jit.si/${encodeURIComponent(room)}#config.prejoinPageEnabled=false&config.startWithVideoMuted=${isVideo ? "false" : "true"}&userInfo.displayName=%22${displayName}%22`;
+
+    openModal(
+      `${isVideo ? "📹" : "📞"} ${t("callRoomTitle")}`,
+      `<div class="form-grid">
+         <div class="call-iframe-wrap">
+           <iframe class="call-iframe" src="${esc(url)}" allow="camera; microphone; fullscreen; display-capture; autoplay" allowfullscreen></iframe>
+         </div>
+         <div class="modal-actions">
+           <button type="button" class="btn btn-soft" id="callExtBtn">↗ ${esc(t("callOpenExt"))}</button>
+           <button type="button" class="btn btn-danger" id="callEndBtn">${esc(t("callEndBtn"))}</button>
+         </div>
+       </div>`,
+      (card) => {
+        card.querySelector("#callExtBtn").onclick = () => {
+          if (window.GoshaNative && typeof window.GoshaNative.openExternalUrl === "function") {
+            window.GoshaNative.openExternalUrl(url);
+          } else {
+            window.open(url, "_blank");
+          }
+        };
+        card.querySelector("#callEndBtn").onclick = closeModal;
+      }
+    );
+  }
+
+  function renderChat(container) {
+    const msgs = activeMessages();
+    state.prefs.chatSeenAt = Date.now();
+    S.savePrefs(state.prefs);
+    const myRole = isKid() ? "kid" : state.prefs.role || "mom";
+    const chips = t("quickChatChips") || [];
+
+    container.innerHTML = `
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">💬 ${esc(t("chatTitle"))}</h2>
+            <p class="card-sub">${esc(t("chatSub"))}</p>
+          </div>
+        </div>
+        <div class="call-bar" style="margin-bottom:12px;">
+          <button type="button" class="btn btn-success" id="btnVoiceCall">📞 ${esc(t("voiceCallBtn"))}</button>
+          <button type="button" class="btn btn-primary" id="btnVideoCall">📹 ${esc(t("videoCallBtn"))}</button>
+        </div>
+        <div class="chat-feed" id="chatFeed">
+          ${
+            msgs.length
+              ? msgs
+                  .map((m) => {
+                    const isMine = m.senderRole === myRole;
+                    const icon = m.senderRole === "kid" ? "👦" : m.senderRole === "dad" ? "👨" : "👩";
+                    const timeStr = new Date(m.createdAt || m.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                    if (m.kind === "voice_call" || m.kind === "video_call") {
+                      return `<div class="chat-bubble call-invite">
+                        <div class="chat-meta">${icon} ${esc(m.senderName || "")} · ${timeStr}</div>
+                        <div class="chat-text" style="font-weight:800;margin-bottom:8px;">${m.kind === "video_call" ? "📹" : "📞"} ${esc(m.text)}</div>
+                        <button type="button" class="btn btn-success btn-sm" data-join-room="${esc(m.room)}" data-join-video="${m.kind === "video_call" ? "1" : "0"}">${esc(t("callJoinBtn"))}</button>
+                      </div>`;
+                    }
+                    return `<div class="chat-bubble ${isMine ? "mine" : ""}">
+                      <div class="chat-meta">${icon} ${esc(m.senderName || "")} · ${timeStr}</div>
+                      <div class="chat-text">${esc(m.text)}</div>
+                    </div>`;
+                  })
+                  .join("")
+              : `<div class="empty-state"><div class="empty-emoji">💬</div><div>${esc(t("chatEmpty"))}</div></div>`
+          }
+        </div>
+        <div class="preset-row" style="margin-top:10px;">
+          ${chips.map((c) => `<button type="button" class="preset-chip" data-qchat="${esc(c)}">${esc(c)}</button>`).join("")}
+        </div>
+        <form id="chatForm" class="chat-composer">
+          <input id="chatInput" class="input" placeholder="${esc(t("chatPlaceholder"))}" autocomplete="off" />
+          <button type="submit" class="btn btn-primary">${esc(t("chatSend"))}</button>
+        </form>
+      </section>
+    `;
+
+    const feed = container.querySelector("#chatFeed");
+    if (feed) feed.scrollTop = feed.scrollHeight;
+
+    container.querySelector("#btnVoiceCall").onclick = () => {
+      const room = familyCallRoomId();
+      sendChatMessage(t("callInviteVoice"), "voice_call", room);
+      openCallModal(room, false);
+    };
+    container.querySelector("#btnVideoCall").onclick = () => {
+      const room = familyCallRoomId();
+      sendChatMessage(t("callInviteVideo"), "video_call", room);
+      openCallModal(room, true);
+    };
+    container.querySelectorAll("[data-join-room]").forEach((btn) => {
+      btn.onclick = () => openCallModal(btn.dataset.joinRoom, btn.dataset.joinVideo === "1");
+    });
+    container.querySelectorAll("[data-qchat]").forEach((btn) => {
+      btn.onclick = () => sendChatMessage(btn.dataset.qchat, "text", "");
+    });
+    container.querySelector("#chatForm").onsubmit = (ev) => {
+      ev.preventDefault();
+      const inp = container.querySelector("#chatInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      sendChatMessage(val, "text", "");
+    };
+  }
+
   function render() {
     const c = document.getElementById("viewContainer");
     if (!c) return;
@@ -3659,6 +3827,7 @@
     if (state.tab === "today") renderToday(c);
     else if (state.tab === "week") renderWeek(c);
     else if (state.tab === "goals") renderGoals(c);
+    else if (state.tab === "chat") renderChat(c);
     else if (state.tab === "history") renderHistory(c);
     else if (state.tab === "settings") renderSettings(c);
   }

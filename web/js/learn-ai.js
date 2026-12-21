@@ -780,6 +780,7 @@
       const save = container.querySelector("#aiSaveCfg");
       if (save) {
         save.onclick = () => {
+          const share = !!container.querySelector("#aiShareKeys")?.checked;
           persistCfg({
             enabled: !!container.querySelector("#aiEnabled")?.checked,
             defaultProviderId: container.querySelector("#aiDefaultProv")?.value || "",
@@ -787,8 +788,17 @@
             extraSystem: container.querySelector("#aiExtraSys")?.value || "",
             kidCanPickModel: !!container.querySelector("#aiKidPick")?.checked,
             kidCanNewSession: !!container.querySelector("#aiKidNew")?.checked,
-            shareKeysViaRepo: !!container.querySelector("#aiShareKeys")?.checked
+            shareKeysViaRepo: share
           });
+          if (share) {
+            // Backfill already-saved local keys into the synced ring.
+            const keys = loadKeys();
+            if (!data2().aiKeyRing) data2().aiKeyRing = {};
+            Object.keys(keys).forEach((id) => {
+              if (keys[id]) data2().aiKeyRing[id] = keys[id];
+            });
+            ctx.commitData();
+          }
           ctx.showToast(t("aiCfgSaved"), "success");
           refresh();
         };

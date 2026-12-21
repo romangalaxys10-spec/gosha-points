@@ -1,5 +1,22 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.6.1 (2026-12-22) — full UX audit pass
+- **Kid → Parent role switch now always asks the Parent PIN** (including Kid → Father). No more double-PIN when coming from the role picker.
+- **Monitor-only Father without a PIN** no longer gets an unwinnable PIN modal on write actions — calm “monitor only” toast. Token field masked while locked.
+- Settings write-actions (sync test/now/pull/push, auto-setup repo, add/switch kid, Telegram save, set PIN, export, AI providers/models/keys) are gated behind the Parent PIN / manage permission.
+- Clear-all now resets entries/tasks/goals/requests/AI chats while keeping profile, pairing, and BYOK providers.
+- Kid preview no longer lands on Insights/Trainer/Settings.
+- **Insights & ADHD-report Stop actually aborts the stream.**
+- **Body Double timer no longer zombifies** after Cancel / X / back.
+- **Focus Quest rain hum stops** on backdrop tap and Android back.
+- **Dad Settings pairing save** writes `fatherCode`, not `motherCode`.
+- **Kid “Connect with Token”** now writes `pairing.sonCode` so Mom’s pairing card sees the kid.
+- **Add Kid** pulls the remote file instead of wiping local data when the kid already exists.
+- **Chat attach** still posts the file to family chat if Telegram or repo upload fails.
+- **Kid model picker** changes only that session’s model, not the family default.
+- **Focus Quest** now has a task picker when more than one task is waiting.
+- First-launch kid-connect modal cannot be closed until a kid is picked (or the app is left).
+
 ## v2.6.0 (2026-12-22)
 - **Model auto-fetch for BYOK:** after the key is saved/pasted, **🧬 Fetch models** hits the provider's `/models` (OpenAI-compatible, Anthropic, Gemini), filters embeddings/audio/image junk, and shows a tick-list.
 - Parents choose which models are **enabled for the app** — the same list is the model picker on parent and kid Learn screens (no free-text model on the kid side).

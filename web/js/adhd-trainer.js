@@ -599,7 +599,11 @@ Only mention professional support if the log has self-harm, aggression, hopeless
           <button type="button" class="btn btn-success" id="adhdDoneBtn">✓ ${esc(t("adhdDone"))}</button>
         </div>`,
         (card) => {
-          card.querySelector("#adhdCancel").onclick = closeModal;
+          card.querySelector("#adhdCancel").onclick = () => {
+            if (timer) clearInterval(timer);
+            timer = null;
+            closeModal();
+          };
           let mins = 15;
           let timer = null;
           let left = mins * 60;
@@ -618,9 +622,23 @@ Only mention professional support if the log has self-harm, aggression, hopeless
             };
           });
           paint();
+          const obs = new MutationObserver(() => {
+            if (!document.body.contains(card)) {
+              if (timer) clearInterval(timer);
+              timer = null;
+              obs.disconnect();
+            }
+          });
+          obs.observe(document.body, { childList: true, subtree: true });
           const start = () => {
             if (timer) return;
             timer = setInterval(async () => {
+              if (!document.body.contains(card)) {
+                clearInterval(timer);
+                timer = null;
+                obs.disconnect();
+                return;
+              }
               left--;
               paint();
               if (left <= 0) {
@@ -803,6 +821,7 @@ Only mention professional support if the log has self-harm, aggression, hopeless
           apiKey,
           sys: trainerSystem("report", fresh.kid, state.prefs.lang) + (cfg.extraSystem ? `\n${cfg.extraSystem}` : ""),
           msgs: [{ role: "user", content: "JSON:\n```json\n" + JSON.stringify(fresh, null, 2) + "\n```\nWrite the parent ADHD situation report now." }],
+          signal: AI.startAbort ? AI.startAbort() : undefined,
           onDelta: (c) => {
             content.content += c;
             if (textEl) {

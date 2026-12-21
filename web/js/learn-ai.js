@@ -417,6 +417,12 @@
     }
   }
 
+  function startAbort() {
+    stopStream();
+    currentAbort = new AbortController();
+    return currentAbort.signal;
+  }
+
   function isStreaming() {
     return !!currentAbort;
   }
@@ -821,24 +827,27 @@
         ctx.commitData();
       }
 
+      const guard = (fn) => (ctx.requireUnlocked ? ctx.requireUnlocked(fn) : fn());
       container.querySelectorAll("[data-ai-preset]").forEach((btn) => {
-        btn.onclick = () => openProviderModal(ctx, btn.dataset.aiPreset, null, refresh);
+        btn.onclick = () => guard(() => openProviderModal(ctx, btn.dataset.aiPreset, null, refresh));
       });
       container.querySelectorAll("[data-ai-edit]").forEach((btn) => {
         btn.onclick = () => {
           const p = (data2().aiProviders || []).find((x) => x.id === btn.dataset.aiEdit);
-          if (p) openProviderModal(ctx, p.kind, p, refresh);
+          if (p) guard(() => openProviderModal(ctx, p.kind, p, refresh));
         };
       });
       container.querySelectorAll("[data-ai-del]").forEach((btn) => {
         btn.onclick = () => {
           const p = (data2().aiProviders || []).find((x) => x.id === btn.dataset.aiDel);
           if (!p) return;
-          p.deletedAt = Date.now();
-          p.updatedAt = Date.now();
-          persistCfg({});
-          ctx.showToast(t("aiProviderDeleted"), "success");
-          refresh();
+          guard(() => {
+            p.deletedAt = Date.now();
+            p.updatedAt = Date.now();
+            persistCfg({});
+            ctx.showToast(t("aiProviderDeleted"), "success");
+            refresh();
+          });
         };
       });
       container.querySelectorAll("[data-ai-mode]").forEach((btn) => {
@@ -852,7 +861,7 @@
 
       const save = container.querySelector("#aiSaveCfg");
       if (save) {
-        save.onclick = () => {
+        save.onclick = () => guard(() => {
           const share = !!container.querySelector("#aiShareKeys")?.checked;
           persistCfg({
             enabled: !!container.querySelector("#aiEnabled")?.checked,
@@ -874,12 +883,12 @@
           }
           ctx.showToast(t("aiCfgSaved"), "success");
           refresh();
-        };
+        });
       }
 
       const copyBtn = container.querySelector("#aiCopySetup");
       if (copyBtn) {
-        copyBtn.onclick = async () => {
+        copyBtn.onclick = () => guard(async () => {
           const payload = {
             providers: activeProviders(data2()),
             keys: loadKeys(),
@@ -892,11 +901,11 @@
           } catch {
             ctx.showToast(t("aiCopyFail"), "error");
           }
-        };
+        });
       }
       const impBtn = container.querySelector("#aiImportSetup");
       if (impBtn) {
-        impBtn.onclick = () => {
+        impBtn.onclick = () => guard(() => {
           ctx.openModal(
             t("aiImportSetup"),
             `<div class="field"><label>${esc(t("aiPasteSetup"))}</label>
@@ -932,7 +941,7 @@
               };
             }
           );
-        };
+        });
       }
     }
 
@@ -1410,7 +1419,6 @@
       modelSel.onchange = () => {
         if (session) {
           session.model = modelSel.value;
-          provider.model = modelSel.value;
           commitData();
         }
       };
@@ -1733,6 +1741,7 @@ Only if the snapshot shows a real pattern (week under 30% of target, several fai
     streamChat,
     testProvider,
     stopStream,
+    startAbort,
     isStreaming,
     settingsSection,
     openProviderModal,

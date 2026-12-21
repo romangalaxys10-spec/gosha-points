@@ -37,7 +37,10 @@
       state.data = merged;
       S.saveData(merged);
       if (!opts || !opts.skipSync) syncEngine.schedulePush();
-      if (!state.modalOpen && state.tab !== "settings") render();
+      if (!state.modalOpen && state.tab !== "settings") {
+        renderChrome();
+        render();
+      }
     },
     onStatus: () => updateSyncPill(),
     onLog: (logs) => {
@@ -301,6 +304,7 @@
 
   function closeModal() {
     state.modalOpen = false;
+    if (ASMR) ASMR.stopAmbience();
     document.getElementById("modalBackdrop").classList.add("hidden");
     document.getElementById("modalCard").innerHTML = "";
   }
@@ -326,6 +330,14 @@
   function requireUnlocked(cb) {
     if (!isLocked()) {
       cb();
+      return;
+    }
+    if (isDeviceDad() && !dadCanManage() && !state.prefs.parentPin) {
+      showToast(t("partnerMonitorOnly"), "error");
+      return;
+    }
+    if (!state.prefs.parentPin) {
+      showToast(t("parentLocked"), "error");
       return;
     }
     openPinModal(cb);
@@ -752,7 +764,7 @@
 
   function enterKidPreview() {
     state.prefs.viewRole = "kid";
-    if (state.tab === "settings") state.tab = "today";
+    if (state.tab === "settings" || state.tab === "insights" || state.tab === "trainer") state.tab = "today";
     S.savePrefs(state.prefs);
     closeModal();
     renderChrome();
@@ -877,17 +889,24 @@
       return;
     }
     if (targetRole === "dad") {
-      if (!state.prefs.myPairCode || !state.prefs.myPairCode.startsWith("D-")) {
-        openPairSetupStep("dad", !!state.prefs.role);
+      const proceedDad = () => {
+        if (!state.prefs.myPairCode || !state.prefs.myPairCode.startsWith("D-")) {
+          openPairSetupStep("dad", !!state.prefs.role);
+          return;
+        }
+        state.prefs.role = "dad";
+        state.prefs.viewRole = "dad";
+        state.prefs.pinLocked = false;
+        S.savePrefs(state.prefs);
+        closeModal();
+        renderChrome();
+        render();
+      };
+      if (state.prefs.parentPin && state.prefs.pinLocked) {
+        openPinModal(proceedDad);
         return;
       }
-      state.prefs.role = "dad";
-      state.prefs.viewRole = "dad";
-      state.prefs.pinLocked = false;
-      S.savePrefs(state.prefs);
-      closeModal();
-      renderChrome();
-      render();
+      proceedDad();
       return;
     }
     // Switching to Mom mode
@@ -904,7 +923,7 @@
       renderChrome();
       render();
     };
-    if (state.prefs.parentPin && (isKid() || state.prefs.pinLocked)) {
+    if (state.prefs.parentPin && state.prefs.pinLocked) {
       openPinModal(proceedMom);
       return;
     }
@@ -1301,8 +1320,7 @@
   function openFocusQuestModal() {
     const tasks = activeTasks();
     const todo = tasks.filter((tk) => getTaskStatus(tk, state.selectedDate, state.weekStart) === "todo");
-    const task = todo[0] || null;
-    if (!task) {
+    if (!todo.length) {
       openModal(
         t("focusModeTitle"),
         `<div class="focus-stage">
@@ -1317,6 +1335,41 @@
       );
       return;
     }
+    if (todo.length > 1) {
+      openModal(
+        t("focusModeTitle"),
+        `<div class="focus-stage">
+           <div style="font-size:16px;font-weight:900;margin-bottom:10px;">${esc(t("focusPickTask"))}</div>
+           <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+             ${todo
+               .map(
+                 (tk) => `<button type="button" class="focus-cta" data-fq-pick="${esc(tk.id)}">
+                   <div style="text-align:left;">
+                     <div>${esc(tk.icon || "📋")} ${esc(pick(tk.title))}</div>
+                     <div class="focus-cta-sub">+${tk.pts} ${esc(t("pts"))}</div>
+                   </div>
+                   <span style="font-size:22px;">▶</span>
+                 </button>`
+               )
+               .join("")}
+           </div>
+         </div>`,
+        (card) => {
+          card.querySelectorAll("[data-fq-pick]").forEach((btn) => {
+            btn.onclick = () => {
+              const tk = todo.find((x) => x.id === btn.dataset.fqPick);
+              closeModal();
+              if (tk) setTimeout(() => startFocusTask(tk), 90);
+            };
+          });
+        }
+      );
+      return;
+    }
+    startFocusTask(todo[0]);
+  }
+
+  function startFocusTask(task) {
 
     let totalSec = 10 * 60;
     let leftSec = totalSec;
@@ -2079,11 +2132,14 @@
     if (customBtn) customBtn.onclick = () => openAddEntryModal(null, 5, state.selectedDate);
     const deductBtn = container.querySelector("#customDeductBtn");
     if (deductBtn) deductBtn.onclick = () => openAddEntryModal(null, -5, state.selectedDate);
-    container.querySelector("#viewAllHistBtn").onclick = () => {
-      state.tab = "history";
-      renderChrome();
-      render();
-    };
+    const histAll = container.querySelector("#viewAllHistBtn");
+    if (histAll) {
+      histAll.onclick = () => {
+        state.tab = "history";
+        renderChrome();
+        render();
+      };
+    }
     bindDeleteEntries(container);
   }
 
@@ -2933,6 +2989,12 @@
            }
          </div>`,
         (card) => {
+          if (!state.prefs.role) {
+            const cb = card.querySelector("#modalCloseBtn");
+            if (cb) cb.style.display = "none";
+            const bd = document.getElementById("modalBackdrop");
+            if (bd) bd.onclick = null;
+          }
           card.querySelector("#kcGH").onclick = () => {
             token = card.querySelector("#kcToken").value.trim();
             repoHint = card.querySelector("#kcHint").value.trim();
@@ -2996,6 +3058,7 @@
                 state.prefs.myPairCode = D.generatePairCode("S");
               }
               S.savePrefs(state.prefs);
+              savePairCodes("kid", state.prefs.myPairCode, normalizePairCode(state.data.pairing?.motherCode || state.prefs.peerPairCode), kidName);
               syncEngine.restartPolling();
               await syncEngine.syncNow("pull");
               closeModal();
@@ -3115,7 +3178,7 @@
           <div class="field">
             <label>${esc(t("token"))}</label>
             <div class="input-with-btn">
-              <input id="syToken" type="password" class="input" value="${esc(cfg.token)}" placeholder="${isGitLab ? "glpat-..." : "ghp_... or github_pat_..."}" autocomplete="off" />
+              <input id="syToken" type="password" class="input" value="${esc(isLocked() ? "••••••••" : cfg.token)}" placeholder="${isGitLab ? "glpat-..." : "ghp_... or github_pat_..."}" autocomplete="off" />
               <button type="button" class="btn btn-soft" id="syEye">👁</button>
             </div>
           </div>
@@ -3314,7 +3377,7 @@
       container.querySelector("#stMyPair").value = D.generatePairCode("M");
     };
     container.querySelector("#stSavePair").onclick = () => {
-      savePairCodes("mom", container.querySelector("#stMyPair").value, container.querySelector("#stPeerPair").value, container.querySelector("#stMyName").value);
+      savePairCodes(isDeviceDad() ? "dad" : "mom", container.querySelector("#stMyPair").value, container.querySelector("#stPeerPair").value, container.querySelector("#stMyName").value);
       showToast(t("pairSaved"), "success");
       renderChrome();
       renderSettings(container);
@@ -3359,42 +3422,46 @@
     // Provider & Private Repo Auto-Setup
     const readSyncForm = () => {
       const iv = Number(container.querySelector("#syInterval").value || 15);
+      const rawTok = (container.querySelector("#syToken")?.value || "").trim();
+      const token = isLocked() || rawTok === "••••••••" || !rawTok ? state.syncCfg.token || "" : rawTok;
       return {
         ...state.syncCfg,
         serverUrl: (container.querySelector("#syServer")?.value || state.syncCfg.serverUrl || "").trim(),
         repo: (container.querySelector("#syRepo")?.value || state.syncCfg.repo || "").trim(),
         branch: (container.querySelector("#syBranch")?.value || state.syncCfg.branch || "main").trim() || "main",
         filePath: (container.querySelector("#syPath")?.value || state.syncCfg.filePath || "kids/gosha/data.json").trim() || "kids/gosha/data.json",
-        token: (container.querySelector("#syToken")?.value || state.syncCfg.token || "").trim(),
+        token,
         intervalSec: iv
       };
     };
 
-    container.querySelector("#syAutoSetupBtn").onclick = async () => {
-      const cur = readSyncForm();
-      if (!cur.token) {
-        showToast(t("tokenMissing"), "error");
-        return;
-      }
-      const repoName = container.querySelector("#syRepoName").value.trim() || "family-points-private";
-      const kidName = container.querySelector("#syKidName").value.trim() || childName();
-      try {
-        showToast(t("autoSettingUp"));
-        const res = await window.GoshaSync.autoSetupFamilyRepo(cur, repoName, kidName, state.data);
-        state.syncCfg = res.cfg;
-        state.kidsList = res.kids;
-        S.saveSyncConfig(state.syncCfg);
-        syncEngine.restartPolling();
-        launchConfetti();
-        showToast(t("autoSetupDone"), "success");
-        updateSyncPill();
-        renderSettings(container);
-      } catch (e) {
-        showToast(e.message || "Error", "error");
-      }
-    };
+    container.querySelector("#syAutoSetupBtn").onclick = () =>
+      requireUnlocked(async () => {
+        const cur = readSyncForm();
+        if (!cur.token) {
+          showToast(t("tokenMissing"), "error");
+          return;
+        }
+        const repoName = container.querySelector("#syRepoName").value.trim() || "family-points-private";
+        const kidName = container.querySelector("#syKidName").value.trim() || childName();
+        try {
+          showToast(t("autoSettingUp"));
+          const res = await window.GoshaSync.autoSetupFamilyRepo(cur, repoName, kidName, state.data);
+          state.syncCfg = res.cfg;
+          state.kidsList = res.kids;
+          S.saveSyncConfig(state.syncCfg);
+          syncEngine.restartPolling();
+          launchConfetti();
+          showToast(t("autoSetupDone"), "success");
+          updateSyncPill();
+          renderSettings(container);
+        } catch (e) {
+          showToast(e.message || "Error", "error");
+        }
+      });
 
-    container.querySelector("#syAddKidBtn").onclick = () => {
+    container.querySelector("#syAddKidBtn").onclick = () =>
+      requireUnlocked(() => {
       openModal(
         t("addKidBtn"),
         `<form id="addKidForm" class="form-grid">
@@ -3421,10 +3488,9 @@
                 const res = await window.GoshaSync.autoSetupFamilyRepo({ ...cur, kidSlug: slug }, "", nm, fresh);
                 state.kidsList = res.kids;
                 state.syncCfg = res.cfg;
-                state.data = fresh;
-                S.saveData(fresh);
                 S.saveSyncConfig(state.syncCfg);
                 syncEngine.restartPolling();
+                await syncEngine.syncNow("pull");
               } else {
                 state.kidsList = [...(state.kidsList || []).filter((k) => k.id !== slug), { id: slug, name: nm }];
               }
@@ -3437,20 +3503,21 @@
           };
         }
       );
-    };
+      });
 
     container.querySelectorAll("[data-switch-kid]").forEach((btn) => {
-      btn.onclick = async () => {
-        const slug = btn.dataset.switchKid;
-        state.syncCfg.kidSlug = slug;
-        state.syncCfg.filePath = `kids/${slug}/data.json`;
-        S.saveSyncConfig(state.syncCfg);
-        if (window.GoshaSync.isConfigured(state.syncCfg)) {
-          await syncEngine.syncNow("pull");
-        }
-        renderChrome();
-        renderSettings(container);
-      };
+      btn.onclick = () =>
+        requireUnlocked(async () => {
+          const slug = btn.dataset.switchKid;
+          state.syncCfg.kidSlug = slug;
+          state.syncCfg.filePath = `kids/${slug}/data.json`;
+          S.saveSyncConfig(state.syncCfg);
+          if (window.GoshaSync.isConfigured(state.syncCfg)) {
+            await syncEngine.syncNow("pull");
+          }
+          renderChrome();
+          renderSettings(container);
+        });
     });
 
     const ghBtn = container.querySelector("#provGithub");
@@ -3483,68 +3550,73 @@
         updateSyncPill();
       });
     };
-    container.querySelector("#syTestBtn").onclick = async () => {
-      state.syncCfg = readSyncForm();
-      const tmp = effectiveSyncConfig();
-      if (!window.GoshaSync.isConfigured(tmp)) {
-        showToast(t("tokenMissing"), "error");
-        return;
-      }
-      try {
-        const res = await syncEngine.testConnection(tmp);
-        showToast(res.exists ? t("connOk") : t("fileNotFoundInit"), "success");
-      } catch (e) {
-        showToast(e.message || "Error", "error");
-      }
-    };
-    container.querySelector("#syNowBtn").onclick = async () => {
-      state.syncCfg = readSyncForm();
-      S.saveSyncConfig(state.syncCfg);
-      syncEngine.restartPolling();
-      const r = await syncEngine.syncNow("merge");
-      if (r && r.ok) showToast(t("syncComplete"), "success");
-      else if (r && r.error) showToast(r.error, "error");
-      else if (r && r.skipped) showToast(t("tokenMissing"), "error");
-    };
-    container.querySelector("#syPullBtn").onclick = async () => {
-      state.syncCfg = readSyncForm();
-      S.saveSyncConfig(state.syncCfg);
-      const r = await syncEngine.syncNow("pull");
-      if (r && r.ok) showToast(t("syncComplete"), "success");
-      else if (r && r.error) showToast(r.error, "error");
-    };
-    container.querySelector("#syPushBtn").onclick = async () => {
-      state.syncCfg = readSyncForm();
-      S.saveSyncConfig(state.syncCfg);
-      const r = await syncEngine.syncNow("push");
-      if (r && r.ok) showToast(t("syncComplete"), "success");
-      else if (r && r.error) showToast(r.error, "error");
-    };
+    container.querySelector("#syTestBtn").onclick = () =>
+      requireUnlocked(async () => {
+        state.syncCfg = readSyncForm();
+        const tmp = effectiveSyncConfig();
+        if (!window.GoshaSync.isConfigured(tmp)) {
+          showToast(t("tokenMissing"), "error");
+          return;
+        }
+        try {
+          const res = await syncEngine.testConnection(tmp);
+          showToast(res.exists ? t("connOk") : t("fileNotFoundInit"), "success");
+        } catch (e) {
+          showToast(e.message || "Error", "error");
+        }
+      });
+    container.querySelector("#syNowBtn").onclick = () =>
+      requireUnlocked(async () => {
+        state.syncCfg = readSyncForm();
+        S.saveSyncConfig(state.syncCfg);
+        syncEngine.restartPolling();
+        const r = await syncEngine.syncNow("merge");
+        if (r && r.ok) showToast(t("syncComplete"), "success");
+        else if (r && r.error) showToast(r.error, "error");
+        else if (r && r.skipped) showToast(t("tokenMissing"), "error");
+      });
+    container.querySelector("#syPullBtn").onclick = () =>
+      requireUnlocked(async () => {
+        state.syncCfg = readSyncForm();
+        S.saveSyncConfig(state.syncCfg);
+        const r = await syncEngine.syncNow("pull");
+        if (r && r.ok) showToast(t("syncComplete"), "success");
+        else if (r && r.error) showToast(r.error, "error");
+      });
+    container.querySelector("#syPushBtn").onclick = () =>
+      requireUnlocked(async () => {
+        state.syncCfg = readSyncForm();
+        S.saveSyncConfig(state.syncCfg);
+        const r = await syncEngine.syncNow("push");
+        if (r && r.ok) showToast(t("syncComplete"), "success");
+        else if (r && r.error) showToast(r.error, "error");
+      });
 
     const tgSaveBtn = container.querySelector("#tgSaveBtn");
     if (tgSaveBtn && TG) {
-      tgSaveBtn.onclick = async () => {
-        const nextTg = {
-          enabled: container.querySelector("#tgEnabled").checked,
-          botToken: container.querySelector("#tgBotTok").value.trim(),
-          chatId: container.querySelector("#tgChatId").value.trim(),
-          momUsername: container.querySelector("#tgMomU").value.trim(),
-          dadUsername: container.querySelector("#tgDadU").value.trim(),
-          kidUsername: container.querySelector("#tgKidU").value.trim(),
-          notifyEvents: true
-        };
-        TG.saveConfig(nextTg);
-        showToast(t("tgSaved"), "success");
-        if (TG.isReady(nextTg)) {
-          try {
-            await TG.sendMessage(`✅ ${childName()} Points & Goals — Telegram Core Plugin connected!`, nextTg);
-            showToast(t("tgTestSent"), "success");
-          } catch (e) {
-            showToast(e.message || "Error", "error");
+      tgSaveBtn.onclick = () =>
+        requireUnlocked(async () => {
+          const nextTg = {
+            enabled: container.querySelector("#tgEnabled").checked,
+            botToken: container.querySelector("#tgBotTok").value.trim(),
+            chatId: container.querySelector("#tgChatId").value.trim(),
+            momUsername: container.querySelector("#tgMomU").value.trim(),
+            dadUsername: container.querySelector("#tgDadU").value.trim(),
+            kidUsername: container.querySelector("#tgKidU").value.trim(),
+            notifyEvents: true
+          };
+          TG.saveConfig(nextTg);
+          showToast(t("tgSaved"), "success");
+          if (TG.isReady(nextTg)) {
+            try {
+              await TG.sendMessage(`✅ ${childName()} Points & Goals — Telegram Core Plugin connected!`, nextTg);
+              showToast(t("tgTestSent"), "success");
+            } catch (e) {
+              showToast(e.message || "Error", "error");
+            }
           }
-        }
-        renderSettings(container);
-      };
+          renderSettings(container);
+        });
     }
 
     // Profile save
@@ -3567,7 +3639,8 @@
       });
     };
 
-    container.querySelector("#pinSetBtn").onclick = () => {
+    container.querySelector("#pinSetBtn").onclick = () =>
+      requireUnlocked(() => {
       openModal(
         t("setPin"),
         `<form id="pinForm" class="form-grid">
@@ -3592,7 +3665,7 @@
           };
         }
       );
-    };
+      });
 
     const pinRem = container.querySelector("#pinRemBtn");
     if (pinRem)
@@ -3606,10 +3679,11 @@
         });
 
     // Backup & Storage
-    container.querySelector("#expBtn").onclick = () => {
-      S.exportJsonFile(state.data);
-      showToast(t("exportSaved"), "success");
-    };
+    container.querySelector("#expBtn").onclick = () =>
+      requireUnlocked(() => {
+        S.exportJsonFile(state.data);
+        showToast(t("exportSaved"), "success");
+      });
     container.querySelector("#impBtn").onclick = () => {
       requireUnlocked(() => document.getElementById("importFileInput").click());
     };
@@ -3627,9 +3701,16 @@
         confirmModal(
           t("confirmClear"),
           () => {
-            state.data.entries = [];
-            state.data.redemptions = [];
-            state.data.goalChecks = {};
+            const keepProfile = state.data.profile;
+            const keepPairing = state.data.pairing;
+            const keepAiCfg = state.data.aiConfig;
+            const keepAiProv = state.data.aiProviders;
+            const keepSyncVisible = true;
+            state.data = D.createInitialState(false);
+            if (keepProfile) state.data.profile = keepProfile;
+            if (keepPairing) state.data.pairing = keepPairing;
+            if (keepAiCfg) state.data.aiConfig = keepAiCfg;
+            if (keepAiProv) state.data.aiProviders = keepAiProv;
             commitData();
             showToast(t("dataCleared"), "success");
             render();
@@ -3937,7 +4018,7 @@
       state, t, pick, esc, commitData, showToast, ASMR, haptic,
       openModal, closeModal, isKid, isDeviceParent, isPreviewingKid,
       kidDisplayName, childName, D, S, floatPop, launchConfetti,
-      computeWeekStats, renderChrome, render
+      computeWeekStats, renderChrome, render, requireUnlocked
     };
   }
 
@@ -4247,6 +4328,7 @@
           snap: fresh,
           lang: state.prefs.lang,
           extra: cfg.extraSystem || "",
+          signal: AIc.startAbort(),
           onDelta: (chunk) => {
             content.content += chunk;
             if (textEl) {
@@ -4384,12 +4466,16 @@
         if (!file) return;
         showToast(t("tgFileUploading"));
         let sharedNote = `📎 ${file.name}`;
-        try {
-          if (TG && TG.isReady()) {
+        if (TG && TG.isReady()) {
+          try {
             await TG.sendDocument(file, `${isKid() ? kidDisplayName() : parentDisplayName()}: ${file.name}`);
             sharedNote += " (Telegram)";
+          } catch (e) {
+            console.warn("Telegram sendDocument failed:", e);
           }
-          if (window.GoshaSync.isConfigured(state.syncCfg)) {
+        }
+        if (window.GoshaSync.isConfigured(state.syncCfg)) {
+          try {
             const dataUrl = await new Promise((resolve, reject) => {
               const r = new FileReader();
               r.onload = () => resolve(String(r.result || ""));
@@ -4399,12 +4485,12 @@
             const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
             const up = await window.GoshaSync.uploadKidFile(state.syncCfg, file.name, b64);
             sharedNote = `📎 ${file.name} (${up.path})`;
+          } catch (e) {
+            console.warn("Repo file upload failed:", e);
           }
-          sendChatMessage(sharedNote, "text", "");
-          showToast(t("tgFileSent"), "success");
-        } catch (e) {
-          showToast(e.message || "Error", "error");
         }
+        sendChatMessage(sharedNote, "text", "");
+        showToast(t("tgFileSent"), "success");
       };
     }
 

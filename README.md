@@ -73,6 +73,13 @@ A parent-only weekly **analytics + AI coach** for the active kid (switch kids in
 - ADHD-aware, non-shaming, EN/RU. Saved per week (`aiInsights`) and synced so both parents see the same audit.
 - Entry: glowing **🧠 AI Insights & Audit** CTA on the parent Today screen.
 
+### 🧘 ADHD Trainer (`v2.5.0`)
+Kid tools (one at a time) + parent situation report. **Not a diagnosis.**
+
+- **Kid:** 🧘 Trainer tab — daily check-in, slice-the-task, brain dump, box breathing, 5-4-3-2-1, big feelings, body double, energy match, win jar.
+- **Parent:** 🧠 Insights → 🧘 Trainer — tool usage, before→after ratings, AI weekly ADHD situation report (what helped, patterns, 3 things to try, how to talk about it).
+- Offline tools work without a key; AI tools reuse Learn with AI BYOK. Sessions sync through the family repo.
+
 ### ☁️ Self-Service Private Repo Sync (GitHub & GitLab)
 - **No central server, no third-party database, no hardcoded keys.**
 - Each family owns its own **private GitHub or GitLab repo** using its own Personal Access Token (stored strictly **on-device**, never pushed to Git).
@@ -173,10 +180,12 @@ gosha-points/
 │       ├── asmr.js             # Offline Web Audio ASMR synthesizer + Rain Hum ambience
 │       ├── telegram-plugin.js  # Optional Telegram Bot alerts + deep links
 │       ├── learn-ai.js         # Learn with AI (DSH Mobile core port, BYOK, streaming)
+│       ├── adhd-trainer.js     # ADHD tools + parent situation report
 │       └── app.js              # Full UI, roles, wizard, focus mode, reactions, PIN lock
 ├── plugins/
 │   ├── telegram/               # Telegram Core Plugin docs
-│   └── learn-ai/               # Learn with AI plugin docs (providers, safety, setup)
+│   ├── learn-ai/               # Learn with AI plugin docs (providers, safety, setup)
+│   └── adhd-trainer/           # ADHD Trainer docs (tools, parent report, safety)
 ├── android/                    # Lightweight native Android WebView shell
 │   ├── AndroidManifest.xml     # Permissions, versionCode/versionName, launcher icon
 │   ├── res/

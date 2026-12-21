@@ -2622,6 +2622,120 @@ body {
   white-space: nowrap;
 }
 
+/* ==================== ADHD Trainer ==================== */
+.adhd-hero {
+  background: linear-gradient(160deg, rgba(14, 165, 233, 0.1), rgba(15, 157, 104, 0.08));
+}
+.adhd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.adhd-stat {
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+}
+.adhd-stat b {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+}
+.adhd-stat span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.adhd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .adhd-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.adhd-tool {
+  border: 2px solid color-mix(in srgb, var(--tc, var(--primary)) 25%, transparent);
+  background: color-mix(in srgb, var(--tc, var(--primary)) 8%, var(--surface));
+  border-radius: 16px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s;
+}
+.adhd-tool:active {
+  transform: scale(0.95);
+}
+.adhd-tool-ico {
+  font-size: 26px;
+}
+.adhd-tool-name {
+  font-weight: 900;
+  font-size: 13px;
+}
+.adhd-tool-sub {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.adhd-breathe-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 16px;
+}
+.adhd-breathe-circle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #20C997, #0F9D68);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 32px;
+  font-weight: 900;
+  animation: adhdBreathe 16s ease-in-out infinite;
+  box-shadow: 0 0 40px rgba(15, 157, 104, 0.35);
+}
+.adhd-breathe-circle.out {
+  background: radial-gradient(circle at 30% 30%, #5C7CFA, #3B5BDB);
+}
+@keyframes adhdBreathe {
+  0%, 100% { transform: scale(0.85); }
+  12.5%, 37.5% { transform: scale(1.08); }
+  50%, 87.5% { transform: scale(0.9); }
+  62.5% { transform: scale(1.05); }
+}
+.adhd-ground {
+  text-align: center;
+  padding: 8px 0 16px;
+}
+.adhd-ground-num {
+  font-size: 42px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+.adhd-body-timer {
+  font-size: 40px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  text-align: center;
+  padding: 8px 0;
+}
+.adhd-range {
+  width: 100%;
+  accent-color: var(--primary);
+}
+
 .ai-hero {
   background: linear-gradient(160deg, rgba(124, 58, 237, 0.08), rgba(14, 165, 233, 0.06));
 }

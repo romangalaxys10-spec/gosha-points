@@ -1,5 +1,10 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.5.0 (2026-12-22)
+- **🧘 ADHD Trainer:** 9 kid tools (check-in, task slicer, brain dump, box breathing, 5-4-3-2-1, big feelings, body double, energy match, win jar). AI tools use the existing BYOK. Offline tools always work.
+- **Parent ADHD situation report:** tool usage, before→after, AI weekly snapshot / what helped / patterns / 3 actions / how to talk / professional-support flag. Synced between parents. Not a diagnosis.
+- Kid nav: new **🧘 Trainer** tab + Today CTA. Parent entry: Insights → Trainer. `versionCode` 17.
+
 ## v2.4.0 (2026-12-22)
 - **🧠 Parent AI Insights & Audit:** parent-only weekly analytics tiles (score vs last week, streak, task %, top / hard category, balance, earned/deducted) plus an AI coach that turns the real week JSON into strengths, watch-outs, 3 actions, praise/correction scripts, a Magic Week idea, and an extra-support flag.
 - Uses the same BYOK providers as Learn with AI. Audits are stored per week in `aiInsights` and synced between parents.

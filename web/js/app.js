@@ -1091,7 +1091,9 @@
       { id: "learn", icon: "🤖", label: t("navLearn"), badge: 0 },
       { id: "history", icon: "📜", label: t("navHistory"), badge: 0 }
     ];
-    if (!kid) {
+    if (kid) {
+      navItems.splice(5, 0, { id: "trainer", icon: "🧘", label: t("navTrainer"), badge: 0 });
+    } else {
       navItems.push({ id: "settings", icon: "⚙️", label: t("navSettings"), badge: 0 });
     }
 
@@ -1897,6 +1899,13 @@
                      <div class="focus-cta-sub">${esc(t("aiSub"))}</div>
                    </div>
                    <span style="font-size:24px;">✨</span>
+                 </button>
+                 <button type="button" class="focus-cta ai-insights-cta" id="openTrainerBtn">
+                   <div style="text-align:left;">
+                     <div>🧘 ${esc(t("adhdTitle"))}</div>
+                     <div class="focus-cta-sub">${esc(t("adhdSub"))}</div>
+                   </div>
+                   <span style="font-size:24px;">🧰</span>
                  </button>
                  <section class="card">
                   <div class="card-header">
@@ -3927,8 +3936,18 @@
     return {
       state, t, pick, esc, commitData, showToast, ASMR, haptic,
       openModal, closeModal, isKid, isDeviceParent, isPreviewingKid,
-      kidDisplayName, childName, D, S, floatPop, launchConfetti
+      kidDisplayName, childName, D, S, floatPop, launchConfetti,
+      computeWeekStats, renderChrome, render
     };
+  }
+
+  function renderTrainer(container) {
+    const T = window.GoshaADHDTrainer;
+    if (!T) {
+      container.innerHTML = `<section class="card"><div class="empty-state"><div class="empty-emoji">🧘</div><div>ADHD Trainer module missing</div></div></section>`;
+      return;
+    }
+    T.renderTrainer(container, learnCtx());
   }
 
   function renderLearn(container) {
@@ -4070,7 +4089,10 @@
           <div class="sweet-greet-main">🧠 ${esc(t("insightsTitle"))}</div>
           <div class="sweet-greet-sub">${esc(t("insightsSub"))} · ${esc(snap.kid)} · ${esc(snap.week)}</div>
         </div>
-        <button type="button" class="btn btn-soft btn-sm" id="insBackBtn">← ${esc(t("insightsBack"))}</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft btn-sm" id="insBackBtn">← ${esc(t("insightsBack"))}</button>
+          <button type="button" class="btn btn-soft btn-sm" id="insTrainerBtn">🧘 ${esc(t("navTrainer"))}</button>
+        </div>
       </div>
 
       <div class="ins-tiles">
@@ -4155,6 +4177,15 @@
       renderChrome();
       render();
     };
+    const insTr = container.querySelector("#insTrainerBtn");
+    if (insTr) {
+      insTr.onclick = () => {
+        state.tab = "trainer";
+        if (ASMR) ASMR.pop();
+        renderChrome();
+        render();
+      };
+    }
     const goSet = container.querySelector("#insGoSettings");
     if (goSet) {
       goSet.onclick = () => {
@@ -4275,6 +4306,7 @@
     else if (state.tab === "goals") renderGoals(c);
     else if (state.tab === "chat") renderChat(c);
     else if (state.tab === "learn") renderLearn(c);
+    else if (state.tab === "trainer") renderTrainer(c);
     else if (state.tab === "insights") renderInsights(c);
     else if (state.tab === "history") renderHistory(c);
     else if (state.tab === "settings") renderSettings(c);
@@ -4397,9 +4429,10 @@
     };
 
     document.addEventListener("click", (ev) => {
-      const btn = ev.target && ev.target.closest ? ev.target.closest("#openLearnBtn") : null;
-      if (!btn) return;
-      state.tab = "learn";
+      const learnBtn = ev.target && ev.target.closest ? ev.target.closest("#openLearnBtn") : null;
+      const trainBtn = ev.target && ev.target.closest ? ev.target.closest("#openTrainerBtn") : null;
+      if (!learnBtn && !trainBtn) return;
+      state.tab = learnBtn ? "learn" : "trainer";
       if (ASMR) ASMR.pop();
       haptic();
       renderChrome();

@@ -1,0 +1,30 @@
+# Release Notes — Gosha Points & Goals
+
+## v2.0.0 (2026-12-21)
+- **Self-service private repo auto-setup:** Mother enters her GitHub or GitLab Personal Access Token, and the app automatically creates (or reuses) a private repository, creates `kids/<kid-slug>/data.json`, updates `kids/index.json`, and turns on real-time sync (`15s` default).
+- **Multi-kid folders:** Add multiple kids from **Settings → Kids & Folders → `+ Add Kid`**; each kid gets an isolated JSON file inside the family's private repo.
+- **One-tap kid phone setup:** On the kid's phone, paste the family token, tap **Find Kids**, select the kid, and start syncing immediately.
+- **Removed creator admin / built-in repo mode** for maximum simplicity and privacy (each family owns its own token and private repo).
+
+## v1.9.0
+- **Duolingo-style consecutive flame streak** calculated across all weeks.
+- **TikTok-style one-tap praise reactions** (`❤️` `🔥` `👏` `⭐`) synced live on positive entries.
+- **Personalized time-of-day greetings** and rotating encouraging daily quotes (separate sets for Kid and Parent views).
+- Score bounce animation and smooth snap-scrolling quick chips.
+
+## v1.8.0
+- **Dedicated negative points system:** **`− Deduct`** button on Parent Today screen with bilingual quick reason chips and custom stepper.
+- **Failed task penalty (`✕ Failed`):** Mark any custom task as Missed/Failed, deduct calm ADHD-safe negative points, and sync across devices.
+
+## v1.6.0–v1.7.0
+- **Offline ASMR sound engine (`web/js/asmr.js`)** via Web Audio API: bubble `pop()`, kalimba `sparkle()`, silky `whoosh()`, calm `softDown()`, celebratory arpeggios, and optional **Rain Hum** brown noise.
+- **ADHD-friendly Focus Quest Mode:** Single-task distraction-free timer (`5 / 10 / 15 / 25 min`) with glowing countdown ring and one-tap **I Did It!** claim.
+- Floating `+pts ⭐` dopamine pops and topbar `🎧 / 🔇` sound toggle.
+- Fixed Father pairing check & modal preview button; removed duplicate task binding.
+
+## v1.0.0–v1.5.0
+- Full bilingual **English & Russian** UI (`i18n.js`).
+- Single APK supporting **Mother (`M-`)**, **Father / Partner (`D-`)** with `Full manage` or `Monitor only` permissions, and **Kid (`S-`, 11 y.o.)**.
+- **Magic Week Wizard:** 4-step interactive 7-day planner with 1-click Auto-Fill, daily themes, and custom missions.
+- Custom Tasks (`Daily` / `Weekly` / `One-time`), Goals (auto-tracked & manual), Rewards Shop, Week Matrix, SVG Charts, History Archive, and Parent PIN lock.
+- Android WebView shell (`MainActivity.java`) with `WindowInsets` safe-area support, native `gosha_data.json` atomic file persistence, and APK Signature Scheme v2/v3 signing.

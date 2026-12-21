@@ -1,0 +1,17 @@
+# Build intermediates
+android/build/
+*.idsig
+*.keystore
+*.jks
+
+# Local secrets & env
+.env
+.env.*
+*_token*
+*secret*
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.log
+*.swp

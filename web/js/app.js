@@ -201,6 +201,19 @@
 
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", state.prefs.theme || "system");
+    document.documentElement.dataset.calm = state.prefs.calm ? "1" : "0";
+  }
+
+  function revealStagger(root) {
+    if (!root) return;
+    if (state.prefs.calm || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    Array.from(root.children).forEach((el, i) => {
+      if (i > 8) return;
+      el.classList.remove("reveal-in");
+      void el.offsetWidth;
+      el.style.setProperty("--ri", String(i));
+      el.classList.add("reveal-in");
+    });
   }
 
   function showToast(msg, type, undoFn) {
@@ -3290,6 +3303,13 @@
               <option value="dark" ${state.prefs.theme === "dark" ? "selected" : ""}>${esc(t("themeDark"))}</option>
             </select>
           </div>
+          <div class="field" style="grid-column:1/-1;">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;">
+              <input type="checkbox" id="pfCalm" ${state.prefs.calm ? "checked" : ""} />
+              🧘 ${esc(t("uiCalm"))}
+            </label>
+            <div class="setting-item-desc">${esc(t("uiCalmDesc"))}</div>
+          </div>
         </div>
         <div class="btn-row" style="margin-top:12px;">
           <button type="button" class="btn btn-primary" id="pfSaveBtn">${esc(t("save"))}</button>
@@ -3631,6 +3651,7 @@
           updatedAt: Date.now()
         };
         state.prefs.theme = container.querySelector("#pfTheme").value;
+        state.prefs.calm = !!container.querySelector("#pfCalm")?.checked;
         S.savePrefs(state.prefs);
         applyTheme();
         commitData();
@@ -4392,6 +4413,7 @@
     else if (state.tab === "insights") renderInsights(c);
     else if (state.tab === "history") renderHistory(c);
     else if (state.tab === "settings") renderSettings(c);
+    requestAnimationFrame(() => revealStagger(c));
   }
 
   // Global Listeners
@@ -4457,6 +4479,67 @@
       if (r && r.ok) showToast(t("syncComplete"), "success");
       else if (r && r.error) showToast(r.error, "error");
     };
+
+    // Orion-style drag-to-dismiss sheet
+    const sheet = document.getElementById("modalCard");
+    let sheetY = null;
+    sheet.addEventListener("touchstart", (e) => {
+      if (e.target.closest("input, textarea, select, .chat-feed, .ai-feed, .pin-pad, .ai-composer")) return;
+      sheetY = e.touches[0].clientY;
+    }, { passive: true });
+    sheet.addEventListener("touchmove", (e) => {
+      if (sheetY == null) return;
+      const dy = e.touches[0].clientY - sheetY;
+      if (dy > 0) {
+        sheet.style.transition = "none";
+        sheet.style.transform = `translateY(${dy}px)`;
+      }
+    }, { passive: true });
+    sheet.addEventListener("touchend", (e) => {
+      if (sheetY == null) return;
+      const dy = e.changedTouches[0].clientY - sheetY;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+      sheetY = null;
+      if (dy > 110) closeModal();
+    });
+
+    // Orion-style pull-to-refresh character
+    const pullEl = document.createElement("div");
+    pullEl.className = "pull-refresh";
+    pullEl.textContent = "⭐";
+    document.body.appendChild(pullEl);
+    const vc = document.getElementById("viewContainer");
+    let pullY = null;
+    let pulling = false;
+    vc.addEventListener("touchstart", (e) => {
+      if (vc.scrollTop <= 0) pullY = e.touches[0].clientY;
+      else pullY = null;
+    }, { passive: true });
+    vc.addEventListener("touchmove", (e) => {
+      if (pullY == null) return;
+      const dy = e.touches[0].clientY - pullY;
+      if (dy > 12) {
+        pulling = true;
+        pullEl.classList.add("show");
+        pullEl.style.transform = `translate(-50%, ${Math.min(28, dy / 4)}px) scale(${Math.min(1, 0.6 + dy / 200)})`;
+      }
+    }, { passive: true });
+    vc.addEventListener("touchend", () => {
+      if (!pulling) { pullY = null; return; }
+      pulling = false;
+      pullY = null;
+      pullEl.classList.add("spin");
+      setTimeout(() => {
+        pullEl.classList.remove("show", "spin");
+        pullEl.style.transform = "";
+      }, 700);
+      if (!isKid() && window.GoshaSync.isConfigured(effectiveSyncConfig())) {
+        syncEngine.syncNow("merge");
+      } else {
+        showToast(t("syncLocal"));
+      }
+    });
 
     const chatFi = document.getElementById("chatFileInput");
     if (chatFi) {

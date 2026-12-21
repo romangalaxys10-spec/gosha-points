@@ -74,6 +74,9 @@ A parent-only weekly **analytics + AI coach** for the active kid (switch kids in
 - ADHD-aware, non-shaming, EN/RU. Saved per week (`aiInsights`) and synced so both parents see the same audit.
 - Entry: glowing **🧠 AI Insights & Audit** CTA on the parent Today screen.
 
+### 🎨 Orion M3 Expressive motion (`v2.7.0`)
+Look-and-feel pass inspired by [Orion-Store](https://github.com/RookieEnough/Orion-Store): spring squash on every tile, staggered reveal per tab, nav icon pop + pill dock, blob icon chips, wavy progress, hero float, drag-to-dismiss sheets, ⭐ pull-to-refresh, and **🧘 Calm mode** (disable animations) for sensitive ADHD days.
+
 ### 🧘 ADHD Trainer (`v2.5.0`)
 Kid tools (one at a time) + parent situation report. **Not a diagnosis.**
 

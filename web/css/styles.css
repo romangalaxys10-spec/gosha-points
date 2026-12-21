@@ -10,6 +10,8 @@
   --primary: #3B5BDB;
   --primary-dark: #2B44B0;
   --primary-soft: #E8EEFF;
+  --tertiary: #65A30D;
+  --tertiary-soft: rgba(101, 163, 13, 0.14);
   --success: #0F9D68;
   --success-soft: #E3F9EF;
   --warning: #D97706;
@@ -27,6 +29,8 @@
   --bottom-nav-h: 68px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -42,6 +46,8 @@
     --primary: #5C7CFA;
     --primary-dark: #4263EB;
     --primary-soft: rgba(92, 124, 250, 0.18);
+    --tertiary: #84CC16;
+    --tertiary-soft: rgba(132, 204, 22, 0.18);
     --success: #20C997;
     --success-soft: rgba(32, 201, 151, 0.16);
     --warning: #FCC419;
@@ -66,6 +72,8 @@
   --primary: #5C7CFA;
   --primary-dark: #4263EB;
   --primary-soft: rgba(92, 124, 250, 0.18);
+  --tertiary: #84CC16;
+  --tertiary-soft: rgba(132, 204, 22, 0.18);
   --success: #20C997;
   --success-soft: rgba(32, 201, 151, 0.16);
   --warning: #FCC419;
@@ -417,11 +425,17 @@ button {
 .bottom-nav-btn.active::before {
   content: "";
   position: absolute;
-  top: 0;
+  bottom: 4px;
+  top: auto;
   width: 28px;
-  height: 3px;
-  border-radius: 0 0 4px 4px;
+  height: 4px;
+  border-radius: 999px;
   background: var(--primary);
+  animation: pillIn 0.32s var(--spring) both;
+}
+@keyframes pillIn {
+  from { transform: scaleX(0.4); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 
 /* Cards */
@@ -958,8 +972,11 @@ button {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--primary) 0%, #5C7CFA 100%);
-  transition: width 0.35s ease;
+  background-image: repeating-linear-gradient(115deg, rgba(255,255,255,0.22) 0 8px, transparent 8px 16px), linear-gradient(90deg, var(--primary) 0%, #5C7CFA 100%);
+  transition: width 0.4s var(--spring-soft);
+  animation: waveSlide 1.5s linear infinite;
 }
+@keyframes waveSlide { to { background-position: 32px 0, 0 0; } }
 
 .goal-card.done .progress-bar-fill {
   background: var(--success);
@@ -1190,17 +1207,20 @@ button {
 .tag-warn { background: var(--warning-soft); color: var(--warning); }
 .tag-err { background: var(--danger-soft); color: var(--danger); }
 
-/* Settings Rows */
+/* Settings Rows — M3 segmented group */
 .setting-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 0;
+  border-radius: 14px;
+  margin-bottom: 2px;
 }
 
-.setting-item:last-child { border-bottom: none; }
+.setting-item:last-child { margin-bottom: 0; }
 .setting-item-title { font-weight: 700; font-size: 14px; }
 .setting-item-desc { font-size: 12px; color: var(--text-3); }
 
@@ -3065,5 +3085,165 @@ body {
   }
   .ai-composer {
     flex-wrap: nowrap;
+  }
+}
+
+/* ==================== Orion-inspired M3 Expressive motion ==================== */
+/* springClick squash · staggered reveal · nav icon pop · blob shapes · calm mode */
+
+button, .cat-tile, .claim-btn-card, .reward-card, .goal-card, .adhd-tool,
+.preset-chip, .day-pill-btn, .bottom-nav-btn, .rail-nav-btn, .entry-item,
+.role-pill, .sync-pill, .focus-cta, .wizard-cta, .ai-cta, .ai-insights-cta {
+  transition: transform 0.16s var(--spring), box-shadow 0.16s var(--spring-soft), background 0.2s;
+  will-change: transform;
+}
+button:active, .cat-tile:active, .claim-btn-card:active, .reward-card:active,
+.adhd-tool:active, .preset-chip:active, .day-pill-btn:active,
+.bottom-nav-btn:active, .rail-nav-btn:active, .focus-cta:active,
+.wizard-cta:active, .ai-cta:active, .ai-insights-cta:active {
+  transform: scale(0.94);
+}
+.goal-card:active, .entry-item:active {
+  transform: scale(0.985);
+}
+
+/* Staggered rise-and-fade for the first screenful (Orion `.reveal`) */
+.reveal-in {
+  animation: orionReveal 0.52s var(--spring-soft) both;
+  animation-delay: calc(min(var(--ri, 0), 8) * 45ms);
+}
+@keyframes orionReveal {
+  from { opacity: 0; transform: translateY(22px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Nav icon pop (Orion NavIcon) */
+.bottom-nav-btn.active .nav-icon,
+.rail-nav-btn.active .nav-icon {
+  animation: navPop 0.34s var(--spring) both;
+}
+@keyframes navPop {
+  0% { transform: scale(0.7) translateY(2px); }
+  62% { transform: scale(1.18) translateY(-3px); }
+  100% { transform: scale(1.08) translateY(-1px); }
+}
+
+/* Blob / cookie shapes on icon chips (Orion MaterialShapes) */
+.cat-icon,
+.adhd-tool-ico,
+.ai-prov-ico,
+.claim-emoji,
+.entry-emoji {
+  border-radius: 42% 58% 52% 48% / 52% 44% 56% 48%;
+  transition: border-radius 0.28s var(--spring), transform 0.28s var(--spring);
+}
+button:active .cat-icon,
+button:active .adhd-tool-ico,
+button:active .claim-emoji,
+.cat-tile:active .cat-icon,
+.adhd-tool:active .adhd-tool-ico {
+  border-radius: 50%;
+  transform: rotate(-8deg) scale(1.08);
+}
+
+/* Hero float — calm, not TikTok */
+.hero-card {
+  animation: heroFloat 7s ease-in-out infinite;
+}
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* Tonal circle icon buttons in the topbar */
+.pin-btn, .lang-btn, .icon-pill-btn {
+  border-radius: 50%;
+}
+
+/* View-container entrance */
+.view-container {
+  scroll-behavior: smooth;
+}
+
+/* Pull-to-refresh character (Orion PullToRefreshCharacter) */
+.pull-refresh {
+  position: fixed;
+  top: calc(var(--safe-top) + 64px);
+  left: 50%;
+  transform: translate(-50%, -48px) scale(0.6);
+  opacity: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  z-index: 45;
+  pointer-events: none;
+  transition: transform 0.18s var(--spring), opacity 0.18s;
+}
+.pull-refresh.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.pull-refresh.spin {
+  animation: pullSpin 0.7s linear infinite;
+}
+@keyframes pullSpin { to { transform: translate(-50%, 0) scale(1) rotate(360deg); } }
+
+/* Modal drag-to-dismiss already has a handle; give it a grip */
+.modal-handle {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  margin: 8px auto 2px;
+  transition: background 0.2s;
+}
+.modal-handle:active {
+  background: var(--primary);
+}
+
+/* Emphasized headings (M3 emphasized type) */
+.card-title,
+.modal-title,
+.hero-points {
+  letter-spacing: -0.02em;
+}
+
+/* Tertiary lime on flame / success moments */
+.flame-pill {
+  background: linear-gradient(135deg, var(--tertiary), var(--gold));
+}
+
+/* ==================== Calm / reduce motion ==================== */
+:root[data-calm="1"] *,
+:root[data-calm="1"] *::before,
+:root[data-calm="1"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-calm="1"] .reveal-in {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+:root[data-calm="1"] .hero-card {
+  animation: none !important;
+}
+:root[data-calm="1"] .progress-bar-fill {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in,
+  .hero-card,
+  .progress-bar-fill,
+  .bottom-nav-btn.active .nav-icon {
+    animation: none !important;
   }
 }

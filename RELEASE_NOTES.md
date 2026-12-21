@@ -1,5 +1,21 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.7.0 (2026-12-22) — Orion M3 Expressive motion
+UX / look-and-feel pass inspired by [RookieEnough/Orion-Store](https://github.com/RookieEnough/Orion-Store) (Material 3 Expressive):
+
+- **springClick squash** on buttons, tiles, chips, nav (scale 0.94, expressive spring).
+- **Staggered reveal** on the first screenful of every tab (45 ms × index, max 8, 22 px rise).
+- **Nav icon pop** + M3 pill indicator on the active dock item.
+- **Blob / cookie icon chips** that round out and tilt on press.
+- **Wavy progress bars** (Orion LinearWavyProgressIndicator energy).
+- **Hero float** (slow, calm — not TikTok).
+- **Drag-to-dismiss** sheets (M3 bottom sheet).
+- **Pull-to-refresh** with a ⭐ character (syncs when online).
+- **🧘 Calm mode** in Settings → Profile (Orion Disable Animations / Reduce Motion) — snaps every spring, reveal and wave. `prefers-reduced-motion` respected.
+- Tertiary **acid-lime** accent on flame / success moments (Orion brand tertiary).
+
+`versionCode` 20.
+
 ## v2.6.1 (2026-12-22) — full UX audit pass
 - **Kid → Parent role switch now always asks the Parent PIN** (including Kid → Father). No more double-PIN when coming from the role picker.
 - **Monitor-only Father without a PIN** no longer gets an unwinnable PIN modal on write actions — calm “monitor only” toast. Token field masked while locked.

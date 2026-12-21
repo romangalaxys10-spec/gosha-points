@@ -62,7 +62,8 @@
       viewRole: "", // active view: "mom" | "kid" (mom can preview kid view!)
       myName: "",
       myPairCode: "",
-      peerPairCode: ""
+      peerPairCode: "",
+      calm: false // Orion-style Disable Animations
     };
     const saved = safeParse(localStorage.getItem(PREFS_KEY));
     return { ...defaults, ...(saved || {}) };

@@ -1,5 +1,16 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.3.0 (2026-12-22)
+- **🤖 Learn with AI** — kid-facing AI tutor ported from the chat / BYOK / session core of [deepseek-harness-mobile](https://github.com/sorsama/deepseek-harness-mobile):
+  - Six ADHD-friendly modes: Homework (Socratic, no ready answers), Quiz Me, Explain Simply, Language Lab, Story Time, Free Chat.
+  - Streaming SSE replies, stop, reasoning fold, lite markdown, photo attachments (vision).
+  - Sessions drawer, family-repo sync of every chat so parents can review.
+  - Parent BYOK presets: DeepSeek, OpenAI, Anthropic, Gemini, OpenRouter, Groq, Z.AI/GLM, Mistral, Together, custom OpenAI-compatible.
+  - Kid safety: hidden API keys, daily message limit, mode whitelist, extra system prompt, EN/RU kid-safe prompts.
+  - Keys stay on-device by default; Copy/Import setup or optional private-repo sharing.
+- New **🤖 Learn AI** nav tab + Today-screen CTA on the kid side.
+- `versionCode` 15, `versionName` 2.3.0.
+
 ## v2.2.0 (2026-12-21)
 - **Modular Telegram Core Plugin (`web/js/telegram-plugin.js` & `plugins/telegram/`):**
   - Clean ON/OFF plugin card inside **Settings → Telegram Core Plugin** (Bot Token, Family Chat ID, optional Mom/Dad/Kid `@usernames`, **Save & Send Test**).

@@ -54,6 +54,17 @@ A fun **4-step interactive wizard** for parents to plan the upcoming week (`Mon�
 - **Voice & Video Calls:** Tap **`📞 Voice Call`** or **`📹 Video Call`** inside the Chat tab to post a live **Join Call** invite card and open an encrypted, family-only WebRTC room (derived from your private repo & pair codes) right inside the app — zero servers to host!
 - **Android Media Support:** Includes runtime `CAMERA` and `RECORD_AUDIO` permission handling plus an **Open in Browser** fallback button.
 
+### 🤖 Learn with AI — BYOK Tutor (`v2.3.0`)
+Ported end-to-end from the chat / BYOK / session core of [sorsama/deepseek-harness-mobile](https://github.com/sorsama/deepseek-harness-mobile) (DSH Mobile). The native on-device harness (proot + Node, ~1.1 GB) cannot run inside this WebView APK, so the kid-facing parts were rebuilt as a self-contained JS plugin (`web/js/learn-ai.js` + `plugins/learn-ai/`).
+
+- **Kid modes (one at a time, ADHD-friendly):** 📚 Homework (guides, never just answers), 🧠 Quiz Me, 💡 Explain Simply, 🌍 Language Lab, 📖 Story Time, 💬 Free Chat.
+- **Streaming replies** (SSE), stop button, reasoning folding (DeepSeek R1 / Claude thinking), lite markdown, photo attachments (vision models).
+- **Sessions drawer** with rename-by-first-message, delete, and full **family-repo sync** so parents can review every chat.
+- **Parent BYOK (Settings → 🤖 Learn with AI):** DeepSeek, OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, Z.AI / GLM, Mistral, Together, or any OpenAI-compatible base URL.
+- **Safety by construction:** kid never sees API keys; daily message limit; mode whitelist; parent extra system prompt; kid-friendly system prompts baked in (EN + RU).
+- **Key transport:** keys live in `localStorage` / native memory by default. Copy / Import setup JSON moves them to the kid's phone. Optional "Share keys via private repo" (off by default).
+- **Nav:** new **🤖 Learn AI** tab + a glowing CTA on the kid's Today screen.
+
 ### ☁️ Self-Service Private Repo Sync (GitHub & GitLab)
 - **No central server, no third-party database, no hardcoded keys.**
 - Each family owns its own **private GitHub or GitLab repo** using its own Personal Access Token (stored strictly **on-device**, never pushed to Git).
@@ -152,7 +163,12 @@ gosha-points/
 │       ├── storage.js          # Native Android file memory + localStorage fallback
 │       ├── sync.js             # GitHub/GitLab API, auto-create repo, kid folder discovery
 │       ├── asmr.js             # Offline Web Audio ASMR synthesizer + Rain Hum ambience
+│       ├── telegram-plugin.js  # Optional Telegram Bot alerts + deep links
+│       ├── learn-ai.js         # Learn with AI (DSH Mobile core port, BYOK, streaming)
 │       └── app.js              # Full UI, roles, wizard, focus mode, reactions, PIN lock
+├── plugins/
+│   ├── telegram/               # Telegram Core Plugin docs
+│   └── learn-ai/               # Learn with AI plugin docs (providers, safety, setup)
 ├── android/                    # Lightweight native Android WebView shell
 │   ├── AndroidManifest.xml     # Permissions, versionCode/versionName, launcher icon
 │   ├── res/
@@ -196,7 +212,10 @@ You can also open `web/index.html` directly in any modern browser (or serve `web
 | **`GitLab project error (403/404)`** | Ensure your token has the **`api`** scope. For self-hosted GitLab, set the exact HTTPS **Server URL**. |
 | **Kid's phone says "No family repo found"** | Make sure Mother tapped **`⚡ Auto-Setup Private Repo`** first, or enter `owner/family-points-private` manually before tapping **Find Kids**. |
 | **Two devices show different points** | Tap the sync status pill in the top bar (or **`↻ Sync Now`** in Settings). Both sides merge automatically by ID and timestamp. |
-| **No ASMR sound** | Tap the topbar **`🎧`** icon to ensure it isn't muted (`🔇`) and check your phone's media volume. |
+| **No ASMR sound** | Tap the topbar **`🎧`** icon to ensure it isn't muted (`🔇`) and check your media volume. |
+| **Learn with AI: `missing_key` / no reply** | Add the API key on Mom's phone (Settings → 🤖 Learn with AI → provider → ✎), then either **Copy AI setup** → **Import** on the kid's phone, or turn on **Share keys via private repo** and **Sync Now** on both devices. |
+| **Learn with AI: CORS / Failed to fetch** | Some providers block browser/WebView origins. DeepSeek, OpenAI, OpenRouter, Groq and Gemini work out of the box. Anthropic needs the `anthropic-dangerous-direct-browser-access` header (already sent). Try OpenRouter as a fallback for any model. |
+| **Learn with AI hits the daily limit** | Parents can raise or disable it in Settings → 🤖 Learn with AI → **Kid daily message limit** (`0` = unlimited). |
 
 ---
 

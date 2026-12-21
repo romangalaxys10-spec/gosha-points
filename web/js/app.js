@@ -8,7 +8,7 @@
     prefs: S.loadPrefs(),
     syncCfg: S.loadSyncConfig(),
     kidsList: [],
-    tab: "today", // today | week | goals | history | settings
+    tab: "today", // today | week | goals | chat | learn | history | settings
     weekStart: D.toDateKey(D.getMonday(new Date())),
     selectedDate: D.toDateKey(new Date()),
     historySearch: "",
@@ -1088,6 +1088,7 @@
       { id: "week", icon: "📅", label: t("navWeek"), badge: 0 },
       { id: "goals", icon: "🎯", label: kid ? t("kidQuestsTitle") : t("navGoals"), badge: 0 },
       { id: "chat", icon: "💬", label: t("navChat"), badge: unreadChatCount() },
+      { id: "learn", icon: "🤖", label: t("navLearn"), badge: 0 },
       { id: "history", icon: "📜", label: t("navHistory"), badge: 0 }
     ];
     if (!kid) {
@@ -1889,6 +1890,13 @@
                      <div class="focus-cta-sub">${esc(t("focusModeSub"))}</div>
                    </div>
                    <span style="font-size:24px;">▶</span>
+                 </button>
+                 <button type="button" class="focus-cta ai-cta" id="openLearnBtn">
+                   <div style="text-align:left;">
+                     <div>🤖 ${esc(t("aiTitle"))}</div>
+                     <div class="focus-cta-sub">${esc(t("aiSub"))}</div>
+                   </div>
+                   <span style="font-size:24px;">✨</span>
                  </button>
                  <section class="card">
                   <div class="card-header">
@@ -2987,6 +2995,8 @@
     const presets = activePresets();
     const logs = syncEngine.getLogs();
     const kids = state.kidsList && state.kidsList.length ? state.kidsList : [{ id: cfg.kidSlug || "gosha", name: childName() }];
+    const AI = window.GoshaLearnAI;
+    const aiSec = AI ? AI.settingsSection(learnCtx()) : { html: "", bind: () => {} };
 
     container.innerHTML = `
       <!-- Device Pairing Card -->
@@ -3226,6 +3236,8 @@
         </div>
       </section>
 
+      ${aiSec.html}
+
       <!-- Manage Categories -->
       <section class="card">
         <div class="card-header">
@@ -3270,6 +3282,8 @@
         </div>
       </section>
     `;
+
+    aiSec.bind(container, () => renderSettings(container));
 
     container.querySelector("#stCopyPair").onclick = () => copyText(normalizePairCode(container.querySelector("#stMyPair").value));
     container.querySelector("#stGenPair").onclick = () => {
@@ -3894,6 +3908,23 @@
     };
   }
 
+  function learnCtx() {
+    return {
+      state, t, pick, esc, commitData, showToast, ASMR, haptic,
+      openModal, closeModal, isKid, isDeviceParent, isPreviewingKid,
+      kidDisplayName, childName, D, S, floatPop, launchConfetti
+    };
+  }
+
+  function renderLearn(container) {
+    const AI = window.GoshaLearnAI;
+    if (!AI) {
+      container.innerHTML = `<section class="card"><div class="empty-state"><div class="empty-emoji">🤖</div><div>Learn with AI module missing</div></div></section>`;
+      return;
+    }
+    AI.renderLearn(container, learnCtx());
+  }
+
   function render() {
     const c = document.getElementById("viewContainer");
     if (!c) return;
@@ -3904,6 +3935,7 @@
     else if (state.tab === "week") renderWeek(c);
     else if (state.tab === "goals") renderGoals(c);
     else if (state.tab === "chat") renderChat(c);
+    else if (state.tab === "learn") renderLearn(c);
     else if (state.tab === "history") renderHistory(c);
     else if (state.tab === "settings") renderSettings(c);
   }
@@ -4023,6 +4055,16 @@
       };
       reader.readAsText(file);
     };
+
+    document.addEventListener("click", (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest("#openLearnBtn") : null;
+      if (!btn) return;
+      state.tab = "learn";
+      if (ASMR) ASMR.pop();
+      haptic();
+      renderChrome();
+      render();
+    });
 
     window.addEventListener("online", () => syncEngine.syncNow("merge"));
     document.addEventListener("visibilitychange", () => {

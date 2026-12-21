@@ -198,7 +198,22 @@
           createdAt: now - 120000,
           updatedAt: now - 120000
         }
-      ] : []
+      ] : [],
+      aiConfig: {
+        enabled: true,
+        defaultProviderId: "",
+        kidDailyLimit: 40,
+        kidCanPickModel: true,
+        kidCanNewSession: true,
+        shareKeysViaRepo: false,
+        extraSystem: "",
+        modes: { homework: true, quiz: true, explain: true, language: true, story: true, free: true },
+        updatedAt: now
+      },
+      aiProviders: [],
+      aiSessions: [],
+      aiUsage: {},
+      aiKeyRing: {}
     };
   }
 
@@ -269,6 +284,18 @@
       }
     });
 
+    const aiUsage = { ...(local.aiUsage || {}) };
+    Object.entries(remote.aiUsage || {}).forEach(([k, v]) => {
+      const prev = aiUsage[k];
+      if (!prev || Number(v?.updatedAt || 0) >= Number(prev?.updatedAt || 0)) {
+        aiUsage[k] = v;
+      }
+    });
+
+    const aiConfigL = local.aiConfig || {};
+    const aiConfigR = remote.aiConfig || {};
+    const aiConfig = Number(aiConfigR.updatedAt || 0) > Number(aiConfigL.updatedAt || 0) ? aiConfigR : aiConfigL;
+
     return {
       schemaVersion: 1,
       updatedAt: Math.max(Number(local.updatedAt || 0), Number(remote.updatedAt || 0)),
@@ -285,7 +312,12 @@
       entries: mergeById(local.entries, remote.entries),
       redemptions: mergeById(local.redemptions, remote.redemptions),
       messages: mergeById(local.messages, remote.messages),
-      requests: mergeById(local.requests, remote.requests)
+      requests: mergeById(local.requests, remote.requests),
+      aiConfig: aiConfig && Object.keys(aiConfig).length ? aiConfig : local.aiConfig || remote.aiConfig,
+      aiProviders: mergeById(local.aiProviders, remote.aiProviders),
+      aiSessions: mergeById(local.aiSessions, remote.aiSessions),
+      aiUsage,
+      aiKeyRing: { ...(local.aiKeyRing || {}), ...(remote.aiKeyRing || {}) }
     };
   }
 

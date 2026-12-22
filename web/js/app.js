@@ -3999,29 +3999,79 @@
 
   function openCallModal(roomId, isVideo) {
     const room = roomId || familyCallRoomId();
-    const displayName = encodeURIComponent(isKid() ? kidDisplayName() : parentDisplayName());
-    const url = `https://meet.jit.si/${encodeURIComponent(room)}#config.prejoinPageEnabled=false&config.startWithVideoMuted=${isVideo ? "false" : "true"}&userInfo.displayName=%22${displayName}%22`;
+    const name = isKid() ? kidDisplayName() : parentDisplayName();
+    // disableDeepLinking — Jitsi loves to bounce Android into intent:// and crash the WebView.
+    const hash = "#config.prejoinPageEnabled=false&config.disableDeepLinking=true&config.startWithVideoMuted=" + (isVideo ? "false" : "true") + "&userInfo.displayName=" + encodeURIComponent(name);
+    const url = `https://meet.jit.si/${encodeURIComponent(room)}${hash}`;
 
     openModal(
       `${isVideo ? "📹" : "📞"} ${t("callRoomTitle")}`,
       `<div class="form-grid">
-         <div class="call-iframe-wrap">
-           <iframe class="call-iframe" src="${esc(url)}" allow="camera; microphone; fullscreen; display-capture; autoplay" allowfullscreen></iframe>
+         <div class="call-iframe-wrap" id="callWrap">
+           <div class="empty-state" id="callHint">
+             <div class="empty-emoji">${isVideo ? "📹" : "📞"}</div>
+             <div>${esc(t("callHint"))}</div>
+             <div class="card-sub">${esc(t("callHintSub"))}</div>
+           </div>
          </div>
          <div class="modal-actions">
+           <button type="button" class="btn btn-soft" id="callCopyBtn">📋 ${esc(t("copyCode"))}</button>
            <button type="button" class="btn btn-soft" id="callExtBtn">↗ ${esc(t("callOpenExt"))}</button>
            <button type="button" class="btn btn-danger" id="callEndBtn">${esc(t("callEndBtn"))}</button>
          </div>
        </div>`,
       (card) => {
-        card.querySelector("#callExtBtn").onclick = () => {
+        const openExt = () => {
+          const u = "https://meet.jit.si/" + encodeURIComponent(room) + hash;
           if (window.GoshaNative && typeof window.GoshaNative.openExternalUrl === "function") {
-            window.GoshaNative.openExternalUrl(url);
+            window.GoshaNative.openExternalUrl(u);
           } else {
-            window.open(url, "_blank");
+            window.open(u, "_blank");
           }
         };
+        card.querySelector("#callCopyBtn").onclick = () => {
+          const u = "https://meet.jit.si/" + encodeURIComponent(room);
+          if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => showToast(t("codeCopied"), "success"));
+        };
+        card.querySelector("#callExtBtn").onclick = openExt;
         card.querySelector("#callEndBtn").onclick = closeModal;
+
+        // Prefer the official Jitsi IFrame API: it does not bounce to intent://.
+        function mount() {
+          const wrap = card.querySelector("#callWrap");
+          if (!wrap) return;
+          if (typeof JitsiMeetExternalAPI === "undefined") {
+            const s = document.createElement("script");
+            s.src = "https://meet.jit.si/external_api.js";
+            s.onload = () => mount();
+            s.onerror = () => {
+              wrap.innerHTML = `<iframe class="call-iframe" src="${esc(url)}" allow="camera; microphone; fullscreen; display-capture; autoplay" allowfullscreen></iframe>`;
+            };
+            document.head.appendChild(s);
+            return;
+          }
+          try {
+            wrap.innerHTML = "";
+            // eslint-disable-next-line no-new
+            new JitsiMeetExternalAPI("meet.jit.si", {
+              roomName: room,
+              parentNode: wrap,
+              width: "100%",
+              height: "100%",
+              configOverwrite: {
+                prejoinPageEnabled: false,
+                disableDeepLinking: true,
+                startWithVideoMuted: !isVideo,
+                startAudioMuted: false
+              },
+              interfaceConfigOverwrite: { MOBILE_APP_PROMO: false },
+              userInfo: { displayName: name }
+            });
+          } catch (e) {
+            wrap.innerHTML = `<iframe class="call-iframe" src="${esc(url)}" allow="camera; microphone; fullscreen; display-capture; autoplay" allowfullscreen></iframe>`;
+          }
+        }
+        setTimeout(mount, 30);
       }
     );
   }

@@ -18,6 +18,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -79,7 +80,18 @@ public class MainActivity extends Activity {
         settings.setTextZoom(100);
         settings.setMediaPlaybackRequiresUserGesture(false);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl() == null ? "" : request.getUrl().toString();
+                return handleExternalishUrl(view, url);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleExternalishUrl(view, url);
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
@@ -160,6 +172,44 @@ public class MainActivity extends Activity {
             }
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
+        }
+    }
+
+    private boolean handleExternalishUrl(WebView view, String url) {
+        if (url == null || url.isEmpty()) return false;
+        if (url.startsWith("file://") || url.startsWith("data:") || url.startsWith("blob:")
+                || url.startsWith("javascript:") || url.startsWith("about:")) return false;
+        if (url.startsWith("intent://")) {
+            String https = null;
+            try {
+                Intent parsed = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                String fallback = parsed.getStringExtra("browser_fallback_url");
+                if (fallback != null && fallback.startsWith("http")) https = fallback;
+                android.net.Uri u = parsed.getData();
+                if (https == null && u != null && u.toString().contains("meet.jit.si")) {
+                    https = "https://" + u.toString().replaceFirst("^/*", "");
+                }
+            } catch (Exception ignored) {}
+            if (https == null && url.contains("meet.jit.si")) {
+                https = "https://" + url.substring("intent://".length());
+            }
+            final String open = https == null ? "https://meet.jit.si" : https;
+            runOnUiThread(() -> {
+                android.widget.Toast.makeText(MainActivity.this, "Opening call in browser…", android.widget.Toast.LENGTH_SHORT).show();
+                openHttp(open);
+            });
+            return true;
+        }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return true;
+        return false;
+    }
+
+    private void openHttp(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            if (webView != null) webView.loadUrl(url);
         }
     }
 

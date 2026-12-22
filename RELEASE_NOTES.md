@@ -1,5 +1,13 @@
 # Release Notes — Gosha Points & Goals
 
+## v3.0.2 (2026-12-22) — calls stay in the app
+- Fixed **`intent://meet.jit.si` → ERR_UNKNOWN_URL_SCHEME** (Jitsi bouncing Android into its native app inside the WebView).
+- Calls now mount via the **official Jitsi IFrame API** with `disableDeepLinking` on.
+- **Open in Browser** always uses `https://meet.jit.si/…`, never `intent://`.
+- WebView intercepts `intent://`, converts Jitsi to `https://` and hands it to the system browser.
+- Copy-link button on the call modal.
+- `versionCode` 26.
+
 ## v3.0.1 (2026-12-22) — native Russian UX
 - Full pass over every Russian string: kid-facing **ты**, parent-facing **вы**, no calques (`код пары` → код связки, `аудит` → разбор недели, `контроль Гоши` → как дела у Гоши).
 - Friendly buttons: **Я сделал!**, **Позвать Пипа**, **Домашка по фото**, **Как дела у Гоши**.

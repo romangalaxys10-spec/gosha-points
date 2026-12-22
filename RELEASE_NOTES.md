@@ -1,5 +1,15 @@
 # Release Notes — Gosha Points & Goals
 
+## v3.1.0 (2026-12-23) — Rust core (`gosha-core`)
+The domain engine is now **Rust**, compiled to WebAssembly and embedded in the APK (`core/src/lib.rs` → `gosha_core.wasm`, ~140 KB):
+
+- **Week math** (`getMonday` / `getWeekDates` / `addDays`) — Hinnant civil-date algorithms, byte-identical to the JS versions (including the `new Date(y,m,d)` overflow normalization).
+- **`mergeStates`** — the whole CRDT merge (mergeById LWW with remote-wins-on-tie, keyed maps, per-side pairing timestamps, aiConfig/profile LWW, key-ring union) with **insertion-order-preserving JSON** (`serde_json/preserve_order`), so synced files stop churning on every merge.
+- **New**: `corePairCode` (deterministic splitmix64) and `coreStats` (week totals) exposed for future use.
+- **8 Rust unit tests** (`cargo test`) + **45 differential assertions** (`tools/test-gosha-core.js`) proving wasm output === JS output, including tombstones, ties, and swapped merge direction.
+- **Safety:** if BigInt or WebAssembly is unavailable (very old WebView), the app silently keeps the pure-JS core. `window.GoshaCore.active` shows which engine is running.
+- `versionCode` 29.
+
 ## v3.0.4 (2026-12-22) — camera + gallery photo picker
 - **Homework Scanner now asks:** 📷 Take a photo / 🖼 Choose from gallery.
 - Root cause of "can't pick photos": WebView file chooser was restricting MIME types to JSON/text. Now it builds the list from the web input's `accept=` — images offered properly.

@@ -160,6 +160,7 @@ Only mention professional support if the log has self-harm, aggression, hopeless
           <div>
             <h2 class="card-title">🧘 ${esc(t("adhdTitle"))}</h2>
             <p class="card-sub">${esc(t("adhdSub"))}</p>
+            <div class="card-sub" style="margin-top:4px;">${esc(t("monOnKid"))}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="tag ${checkedToday ? "tag-ok" : "tag-warn"}">${checkedToday ? esc(t("adhdCheckedIn")) : esc(t("adhdNotChecked"))}</span>

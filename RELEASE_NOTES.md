@@ -1,5 +1,12 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.9.0 (2026-12-22) — Parent Monitor
+- **👁 Monitor** (parent Today CTA): live feed of app switches + Pip steps + points, synced from the kid phone via `gosha_activity.json`.
+- Pip writes every action (tap / open / type / answer) and every app switch into the journal.
+- Tiles: current app, points today, AI chats, trainer sessions, Pip minutes, app count.
+- Honest kid banner: **👀 Parents can see Pip steps** — not a stealth keylogger.
+- Filters: All / Apps / Pip. `versionCode` 23.
+
 ## v2.8.1 (2026-12-22) — Pip agent embedded
 - **Pip Control Service** (`PipControlService.java`) is now **inside GoshaPoints.apk** (no 103 MB Freedive install).
   - Floating Pip handle (drag) → panel with text, 🎤 voice, Send, **Stop**.

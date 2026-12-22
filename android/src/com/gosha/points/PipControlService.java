@@ -35,6 +35,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -117,11 +118,107 @@ public class PipControlService extends AccessibilityService {
         showHandle();
     }
 
+    private String lastPkg = "";
+    private long lastPkgAt = 0;
+
     @Override
-    public void onAccessibilityEvent(AccessibilityEvent e) { }
+    public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (e == null) return;
+        int type = e.getEventType();
+        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return;
+        CharSequence pkgCs = e.getPackageName();
+        String pkg = pkgCs == null ? currentPackage() : pkgCs.toString();
+        if (pkg == null || pkg.isEmpty()) pkg = currentPackage();
+        if (pkg == null || pkg.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        if (pkg.equals(lastPkg) && now - lastPkgAt < 4000) return;
+        if (pkg.contains("com.gosha.points") || pkg.contains("launcher") ||
+            pkg.contains("inputmethod") || pkg.contains("systemui") ||
+            pkg.contains("com.google.android.inputmethod")) return;
+        lastPkg = pkg;
+        lastPkgAt = now;
+        String label = e.getText() != null && !e.getText().isEmpty() ? e.getText().get(0).toString() : "";
+        logActivity("app", pkg, label, "");
+    }
 
     @Override
     public void onInterrupt() { hidePanel(); }
+
+    public static void logActivity(String kind, String pkg, String title, String detail) {
+        PipControlService s = self;
+        if (s == null) return;
+        s.writeActivity(kind, pkg, title, detail);
+    }
+
+    private void writeActivity(String kind, String pkg, String title, String detail) {
+        try {
+            org.json.JSONArray arr;
+            try {
+                String raw = readPrivateFile("gosha_activity.json");
+                arr = raw == null || raw.isEmpty() ? new org.json.JSONArray() : new org.json.JSONArray(raw);
+            } catch (Exception e) {
+                arr = new org.json.JSONArray();
+            }
+            org.json.JSONObject item = new org.json.JSONObject();
+            item.put("id", "act_" + System.currentTimeMillis() + "_" + (int) (Math.random() * 999));
+            item.put("kind", kind);
+            item.put("pkg", pkg == null ? "" : pkg);
+            item.put("title", title == null ? "" : title);
+            item.put("detail", detail == null ? "" : detail);
+            item.put("createdAt", System.currentTimeMillis());
+            item.put("updatedAt", System.currentTimeMillis());
+            arr.put(item);
+            while (arr.length() > 200) {
+                org.json.JSONArray next = new org.json.JSONArray();
+                for (int i = arr.length() - 80; i < arr.length(); i++) next.put(arr.get(i));
+                arr = next;
+            }
+            writePrivateFile("gosha_activity.json", arr.toString());
+        } catch (Exception ignored) {}
+    }
+
+    public static String readActivityFile(android.content.Context c) {
+        try {
+            File f = new File(c.getFilesDir(), "gosha_activity.json");
+            if (!f.exists()) return "[]";
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            return sb.toString();
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    private String readPrivateFile(String name) {
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), name);
+            if (!f.exists()) return "[]";
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            return sb.toString();
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    private boolean writePrivateFile(String name, String content) {
+        try {
+            java.io.File tmp = new java.io.File(getFilesDir(), name + ".tmp");
+            java.io.File dst = new java.io.File(getFilesDir(), name);
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(tmp)) {
+                fos.write((content == null ? "" : content).getBytes(StandardCharsets.UTF_8));
+            }
+            return tmp.renameTo(dst);
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     @Override
     public boolean onUnbind(Intent intent) {
@@ -658,6 +755,7 @@ public class PipControlService extends AccessibilityService {
         final String fText = text;
         String pkg = currentPackage();
         appendLog("Pip: " + fAction + " " + (fText.isEmpty() ? fLabel : fText));
+        writeActivity("pip", pkg, fAction, (fText.isEmpty() ? fLabel : fText));
         switch (fAction) {
             case "tap":
                 main.post(() -> {

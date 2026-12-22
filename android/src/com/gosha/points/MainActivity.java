@@ -330,5 +330,10 @@ public class MainActivity extends Activity {
         public void setPipBlock(String extra) {
             PipControlService.setBlockExtra(MainActivity.this, extra);
         }
+
+        @JavascriptInterface
+        public String readActivity() {
+            return PipControlService.readActivityFile(MainActivity.this);
+        }
     }
 }

@@ -14,6 +14,7 @@
     historySearch: "",
     historyCat: "",
     historyType: "all",
+    monFilter: "all",
     modalOpen: false
   };
 
@@ -2079,6 +2080,13 @@
                    </div>
                    <span style="font-size:24px;">📊</span>
                  </button>
+                 <button type="button" class="wizard-cta ai-insights-cta" id="openMonitorBtn">
+                   <div style="text-align:left;">
+                     <div>👁 ${esc(t("navMonitor"))}</div>
+                     <div class="wizard-cta-sub">${esc(t("monSub"))}</div>
+                   </div>
+                   <span style="font-size:24px;">📽</span>
+                 </button>
                  </div>
                  <section class="card">
                     <div class="card-header">
@@ -2153,6 +2161,8 @@
     if (wizW) wizW.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(state.weekStart); };
     const insT = container.querySelector("#openInsightsBtn");
     if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
+    const monT = container.querySelector("#openMonitorBtn");
+    if (monT) monT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "monitor"; renderChrome(); render(); };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -2316,6 +2326,8 @@
     if (wizW) wizW.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(state.weekStart); };
     const insT = container.querySelector("#openInsightsBtn");
     if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
+    const monT = container.querySelector("#openMonitorBtn");
+    if (monT) monT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "monitor"; renderChrome(); render(); };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -2719,6 +2731,8 @@
     if (wizW) wizW.onclick = () => { if (ASMR) ASMR.pop(); openMagicWeekWizard(state.weekStart); };
     const insT = container.querySelector("#openInsightsBtn");
     if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
+    const monT = container.querySelector("#openMonitorBtn");
+    if (monT) monT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "monitor"; renderChrome(); render(); };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -4445,6 +4459,93 @@
     }
   }
 
+  function renderMonitor(container) {
+    if (isKid()) {
+      container.innerHTML = `<section class="card"><div class="empty-state"><div class="empty-emoji">🔒</div><div>${esc(t("parentLocked"))}</div></div></section>`;
+      return;
+    }
+    const n = window.GoshaNative;
+    let acts = [];
+    try {
+      acts = JSON.parse(n && n.readActivity ? n.readActivity() : "[]") || [];
+    } catch {}
+    acts = acts.filter((a) => a && !a.deletedAt).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const last = acts[0] || null;
+    const today = D.toDateKey(new Date());
+    const todays = acts.filter((a) => new Date(a.createdAt || 0).toDateString() === new Date().toDateString());
+    const pipN = todays.filter((a) => a.kind === "pip").length;
+    const appN = todays.filter((a) => a.kind === "app").length;
+    const ws = computeWeekStats(state.weekStart);
+    const aiN = (state.data.aiSessions || []).filter((s) => s && !s.deletedAt).length;
+    const adhdN = (state.data.adhdLogs || []).filter((s) => s && !s.deletedAt).length;
+    const pipMin = window.GoshaPipAgent ? window.GoshaPipAgent.minutesToday(state.data) : 0;
+    let filter = state.monFilter || "all";
+    const shown = acts.filter((a) => {
+      if (filter === "app") return a.kind === "app";
+      if (filter === "pip") return a.kind === "pip";
+      if (filter === "pts") return a.kind === "points";
+      return true;
+    });
+    // merge points from entries as kind points for today
+    const ptToday = activeEntries().filter((e) => e.date === today);
+
+    container.innerHTML = `
+      <div class="sweet-greeting">
+        <div>
+          <div class="sweet-greet-main">👁 ${esc(t("monTitle"))}</div>
+          <div class="sweet-greet-sub">${esc(t("monSub"))}</div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" id="monBackBtn">← ${esc(t("insightsBack"))}</button>
+      </div>
+      <div class="ins-tiles">
+        <div class="ins-tile"><div class="ins-tile-val">${esc(last ? (last.pkg || "").split(".").pop() : "—")}</div><div class="ins-tile-lbl">${esc(t("monCurrent"))}</div></div>
+        <div class="ins-tile"><div class="ins-tile-val">${ws.total}</div><div class="ins-tile-lbl">${esc(t("monPointsToday"))}</div></div>
+        <div class="ins-tile"><div class="ins-tile-val">${aiN}</div><div class="ins-tile-lbl">${esc(t("monAiChats"))}</div></div>
+        <div class="ins-tile"><div class="ins-tile-val">${adhdN}</div><div class="ins-tile-lbl">${esc(t("monAdhd"))}</div></div>
+        <div class="ins-tile"><div class="ins-tile-val">${pipMin}</div><div class="ins-tile-lbl">${esc(t("monPipMin"))}</div></div>
+        <div class="ins-tile"><div class="ins-tile-val">${appN}</div><div class="ins-tile-lbl">${esc(t("monFilterApp"))}</div></div>
+      </div>
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">📽 ${esc(t("monToday"))} (${todays.length})</h2>
+          <div class="preset-row">
+            ${["all", "app", "pip"].map((f) => `<button type="button" class="preset-chip ${filter === f ? "pos" : ""}" data-mon-f="${f}">${esc(t("monFilter" + (f === "all" ? "All" : f === "app" ? "App" : "Pip")))}</button>`).join("")}
+          </div>
+        </div>
+        ${
+          shown.length
+            ? `<div class="entry-list">
+                ${shown.slice(0, 80).map((a) => {
+                  const ic = a.kind === "pip" ? "🐧" : a.kind === "points" ? "⭐" : "📱";
+                  return `<div class="entry-item">
+                    <div class="entry-emoji">${ic}</div>
+                    <div class="entry-body">
+                      <div class="entry-title">${esc(a.title || a.pkg || a.kind)}</div>
+                      <div class="entry-meta">${esc(a.pkg || "")} · ${new Date(a.createdAt || 0).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
+                      ${a.detail ? `<div class="entry-note">${esc(a.detail)}</div>` : ""}
+                    </div>
+                  </div>`;
+                }).join("")}
+              </div>`
+            : `<div class="empty-state"><div class="empty-emoji">👁</div><div>${esc(t("monEmpty"))}</div></div>`
+        }
+        <p class="card-sub">${esc(t("monKidNote"))}</p>
+      </section>
+    `;
+    container.querySelector("#monBackBtn").onclick = () => {
+      state.tab = "today";
+      if (ASMR) ASMR.pop();
+      renderChrome();
+      render();
+    };
+    container.querySelectorAll("[data-mon-f]").forEach((btn) => {
+      btn.onclick = () => {
+        state.monFilter = btn.dataset.monF;
+        renderMonitor(container);
+      };
+    });
+  }
+
   function render() {
     const c = document.getElementById("viewContainer");
     if (!c) return;
@@ -4458,6 +4559,7 @@
     else if (state.tab === "learn") renderLearn(c);
     else if (state.tab === "trainer") renderTrainer(c);
     else if (state.tab === "insights") renderInsights(c);
+    else if (state.tab === "monitor") renderMonitor(c);
     else if (state.tab === "history") renderHistory(c);
     else if (state.tab === "settings") renderSettings(c);
     requestAnimationFrame(() => revealStagger(c));

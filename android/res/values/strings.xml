@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gosha Points</string>
+    <string name="pip_access_summary">Pip — kid-safe on-screen helper for Gosha Points</string>
+    <string name="pip_access_description">Reads visible text so Pip can help with homework one small step at a time. Parent-configured. Not a full phone remote unless Agent mode is left on.</string>
 </resources>

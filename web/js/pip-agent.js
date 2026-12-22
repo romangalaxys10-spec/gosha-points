@@ -58,18 +58,20 @@
 
   function launch(cfg, taskText) {
     const c = cfg || loadConfig();
-    const pkg = installedPkg(c) || c.packageName;
     const n = native();
     if (c.copyTask && taskText && navigator.clipboard) {
       navigator.clipboard.writeText(taskText).catch(() => {});
     }
+    if (n && typeof n.startPip === "function") {
+      n.startPip();
+      return { ok: true, embedded: true };
+    }
+    const pkg = installedPkg(c) || c.packageName;
     if (n && typeof n.launchApp === "function") {
       try {
-        const ok = n.launchApp(pkg);
-        if (ok) return { ok: true, pkg };
+        if (n.launchApp(pkg)) return { ok: true, pkg };
       } catch {}
     }
-    // Fallback: try the Play Store / browser so the parent can install.
     const url = "https://github.com/LarryWg/freedive/releases/latest";
     if (n && typeof n.openExternalUrl === "function") n.openExternalUrl(url);
     else window.open(url, "_blank");
@@ -111,7 +113,6 @@
   function canKidUse(data, cfg) {
     const c = cfg || loadConfig();
     if (!c.enabled) return { ok: false, reason: "off" };
-    if (!isInstalled(c)) return { ok: false, reason: "not_installed" };
     if (remainingToday(data, c) <= 0) return { ok: false, reason: "limit" };
     return { ok: true };
   }
@@ -134,7 +135,8 @@
   function settingsSection(ctx) {
     const { t, esc } = ctx;
     const cfg = loadConfig();
-    const installed = isInstalled(cfg);
+    const n = native();
+    const accOn = !!(n && typeof n.pipAccessibilityOn === "function" && n.pipAccessibilityOn());
     const html = `
       <section class="card" id="pipSettingsCard">
         <div class="card-header">
@@ -152,7 +154,7 @@
           <div class="ai-prov-body">
             <div class="ai-prov-name">${esc(t("pipFreediveControl"))}</div>
             <div class="ai-prov-meta">
-              <span class="tag ${installed ? "tag-ok" : "tag-warn"}">${installed ? esc(t("pipInstalled")) : esc(t("pipNotInstalled"))}</span>
+              <span class="tag ${accOn ? "tag-ok" : "tag-warn"}">${accOn ? esc(t("pipInstalled")) : esc(t("pipNotInstalled"))}</span>
             </div>
           </div>
         </div>
@@ -178,7 +180,7 @@
           </label>
           <div class="btn-row" style="flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" id="pipSave">${esc(t("save"))}</button>
-            <button type="button" class="btn btn-soft" id="pipDl">⬇ ${esc(t("pipDownload"))}</button>
+            <button type="button" class="btn btn-soft" id="pipAcc">🔓 ${esc(t("pipEnableAcc"))}</button>
             <button type="button" class="btn btn-soft" id="pipTest">${esc(t("pipLaunchTest"))}</button>
           </div>
           <p class="card-sub">🔒 ${esc(t("pipKeysNote"))}</p>
@@ -207,13 +209,12 @@
           }
         };
       }
-      const dl = container.querySelector("#pipDl");
+      const dl = container.querySelector("#pipAcc");
       if (dl) {
         dl.onclick = () => {
-          const url = "https://github.com/LarryWg/freedive/releases/latest";
           const n = native();
-          if (n && n.openExternalUrl) n.openExternalUrl(url);
-          else window.open(url, "_blank");
+          if (n && n.startPip) n.startPip();
+          else if (n && n.openExternalUrl) n.openExternalUrl("android.settings.ACCESSIBILITY_SETTINGS");
         };
       }
       const test = container.querySelector("#pipTest");

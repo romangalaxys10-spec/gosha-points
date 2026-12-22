@@ -299,5 +299,36 @@ public class MainActivity extends Activity {
                 return false;
             }
         }
+
+        @JavascriptInterface
+        public void setPipModel(String baseUrl, String apiKey, String model) {
+            PipControlService.setModel(baseUrl, apiKey, model);
+        }
+
+        @JavascriptInterface
+        public void startPip() {
+            runOnUiThread(() -> {
+                if (!PipControlService.isAccessibilityOn(MainActivity.this)) {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception ignored) {}
+                    android.widget.Toast.makeText(MainActivity.this,
+                            "Enable Pip Control in Accessibility", android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                PipControlService.startPip(MainActivity.this);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean pipAccessibilityOn() {
+            return PipControlService.isAccessibilityOn(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setPipBlock(String extra) {
+            PipControlService.setBlockExtra(MainActivity.this, extra);
+        }
     }
 }

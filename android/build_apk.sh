@@ -37,7 +37,8 @@ javac \
   -cp "$ANDROID_JAR" \
   -d "$BUILD_DIR/classes" \
   "$BUILD_DIR/gen/com/gosha/points/R.java" \
-  "$ANDROID_DIR/src/com/gosha/points/MainActivity.java"
+  "$ANDROID_DIR/src/com/gosha/points/MainActivity.java" \
+  "$ANDROID_DIR/src/com/gosha/points/PipControlService.java"
 
 # 4. Dex with d8
 find "$BUILD_DIR/classes" -name "*.class" > "$BUILD_DIR/class_list.txt"

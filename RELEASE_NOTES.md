@@ -1,5 +1,15 @@
 # Release Notes — Gosha Points & Goals
 
+## v2.8.1 (2026-12-22) — Pip agent embedded
+- **Pip Control Service** (`PipControlService.java`) is now **inside GoshaPoints.apk** (no 103 MB Freedive install).
+  - Floating Pip handle (drag) → panel with text, 🎤 voice, Send, **Stop**.
+  - Reads visible Accessibility text, asks the same BYOK model used in Learn with AI, and performs one JSON step: **tap / open / type / answer / back / home / stop**.
+  - Hard kid blocklist: YouTube, Settings, messages, Play Store, wallet, socials. Parent allow-list is advisory.
+  - Pip art (MIT, Freedive) used as the overlay mascot.
+- Focus Quest **🐧 Ask Pip** starts the overlay and copies the task.
+- Parent must enable **Pip Control** in Android Accessibility (we cannot flip that switch from the app).
+- `versionCode` 22.
+
 ## v2.7.0 (2026-12-22) — Orion M3 Expressive motion
 UX / look-and-feel pass inspired by [RookieEnough/Orion-Store](https://github.com/RookieEnough/Orion-Store) (Material 3 Expressive):
 

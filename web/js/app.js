@@ -1392,7 +1392,22 @@
       else showToast(t("pipOff"));
       return;
     }
-    const text = taskText ? `${taskText}\n(from Gosha Points — homework buddy, kid 11, ADHD, one small step at a time, no apps other than the current screen)` : taskText;
+    const text = taskText ? `${taskText}\n(from Gosha Points — homework buddy, kid 11, ADHD, one small step at a time)` : taskText;
+    const AI = window.GoshaLearnAI;
+    if (AI) {
+      const provs = AI.activeProviders(state.data);
+      const cfg = state.data.aiConfig || {};
+      const provider = provs.find((p) => p.id === cfg.defaultProviderId) || provs[0];
+      if (provider) {
+        const key = AI.getKey(state.data, provider.id);
+        if (key && window.GoshaNative && window.GoshaNative.setPipModel) {
+          window.GoshaNative.setPipModel(provider.baseUrl, key, provider.model);
+        }
+      }
+    }
+    if (window.GoshaNative && window.GoshaNative.setPipBlock) {
+      window.GoshaNative.setPipBlock(PIP.loadConfig().allowlist || "");
+    }
     const r = PIP.launch(PIP.loadConfig(), text);
     PIP.bumpMinutes(state, 5);
     if (r.ok) {

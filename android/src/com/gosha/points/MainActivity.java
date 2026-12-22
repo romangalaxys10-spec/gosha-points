@@ -124,8 +124,23 @@ public class MainActivity extends Activity {
                 filePathCallback = callback;
                 try {
                     Intent intent = params.createIntent();
-                    intent.setType("*/*");
-                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain"});
+                    // Build mime list from the web input's accept= so photos are offered,
+                    // while keeping JSON/text for backup import.
+                    java.util.Set<String> mimes = new java.util.LinkedHashSet<>();
+                    boolean any = false;
+                    for (String t : params.getAcceptTypes()) {
+                        if (t == null || t.trim().isEmpty()) continue;
+                        t = t.trim();
+                        if (t.startsWith("image/")) { mimes.add("image/*"); any = true; }
+                        else if (t.contains("json") || t.contains("text")) { mimes.add("application/json"); mimes.add("text/plain"); any = true; }
+                        else if (t.contains("pdf")) { mimes.add("application/pdf"); any = true; }
+                        else if (t.equals("*/*")) { any = false; break; }
+                    }
+                    if (any && !mimes.isEmpty()) {
+                        intent.setType("*/*");
+                        intent.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    }
                     startActivityForResult(intent, FILE_CHOOSER_REQ);
                 } catch (Exception e) {
                     filePathCallback = null;

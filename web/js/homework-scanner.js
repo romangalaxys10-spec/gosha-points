@@ -21,21 +21,75 @@
     });
   }
 
-  function pickImage() {
+  function fileToDataUrl(input) {
     return new Promise((resolve) => {
-      const inp = document.createElement("input");
-      inp.type = "file";
-      inp.accept = "image/*";
-      inp.setAttribute("capture", "environment");
-      inp.onchange = () => {
-        const f = inp.files && inp.files[0];
-        if (!f) return resolve(null);
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result));
-        r.onerror = () => resolve(null);
-        r.readAsDataURL(f);
-      };
-      inp.click();
+      const f = input.files && input.files[0];
+      input.value = "";
+      if (!f) return resolve(null);
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => resolve(null);
+      r.readAsDataURL(f);
+    });
+  }
+
+  /**
+   * Chooser: camera or gallery. Resolves with a dataURL or null.
+   */
+  function choosePhoto(ctx) {
+    return new Promise((resolve) => {
+      const { t, esc, openModal, closeModal } = ctx;
+      let settled = false;
+      const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+
+      const cam = document.createElement("input");
+      cam.type = "file";
+      cam.accept = "image/*";
+      cam.setAttribute("capture", "environment");
+      cam.style.position = "fixed";
+      cam.style.left = "-9999px";
+      document.body.appendChild(cam);
+
+      const gal = document.createElement("input");
+      gal.type = "file";
+      gal.accept = "image/*";
+      gal.style.position = "fixed";
+      gal.style.left = "-9999px";
+      document.body.appendChild(gal);
+
+      cam.onchange = async () => { const v = await fileToDataUrl(cam); cam.remove(); gal.remove(); done(v); };
+      gal.onchange = async () => { const v = await fileToDataUrl(gal); cam.remove(); gal.remove(); done(v); };
+
+      openModal(
+        t("hwChooseTitle"),
+        `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="focus-cta ai-cta" id="hwCamBtn">
+            <div style="text-align:left;">
+              <div>📷 ${esc(t("hwFromCamera"))}</div>
+              <div class="focus-cta-sub">${esc(t("hwFromCameraSub"))}</div>
+            </div>
+            <span style="font-size:24px;">📸</span>
+          </button>
+          <button type="button" class="focus-cta ai-insights-cta" id="hwGalBtn">
+            <div style="text-align:left;">
+              <div>🖼 ${esc(t("hwFromGallery"))}</div>
+              <div class="focus-cta-sub">${esc(t("hwFromGallerySub"))}</div>
+            </div>
+            <span style="font-size:24px;">🖼</span>
+          </button>
+          <button type="button" class="btn btn-soft" id="hwCancelPick" style="width:100%;">${esc(t("cancel"))}</button>
+        </div>`,
+        (card) => {
+          card.querySelector("#hwCamBtn").onclick = () => cam.click();
+          card.querySelector("#hwGalBtn").onclick = () => gal.click();
+          card.querySelector("#hwCancelPick").onclick = () => {
+            cam.remove(); gal.remove();
+            closeModal();
+            done(null);
+          };
+        }
+      );
     });
   }
 
@@ -109,9 +163,10 @@
       }));
   }
 
-  function openScanner(ctx) {
+  async function openScanner(ctx) {
     const { t, esc, openModal, closeModal, showToast, commitData, ASMR, haptic, launchConfetti, state, D } = ctx;
-    pickImage().then(async (dataUrl) => {
+    const dataUrl = await choosePhoto(ctx);
+    {
       if (!dataUrl) return;
       let tasks = [];
       openModal(
@@ -188,14 +243,15 @@
           };
         }
       );
-    });
+    }
   }
 
   window.GoshaHomeworkScanner = {
     id: "homework-scanner",
     name: "AI Homework Scanner",
-    version: "1.0.0",
+    version: "1.1.0",
     openScanner,
-    scan
+    scan,
+    choosePhoto
   };
 })();

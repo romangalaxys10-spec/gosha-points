@@ -4162,8 +4162,11 @@
     const attachBtn = container.querySelector("#chatAttachBtn");
     if (attachBtn) {
       attachBtn.onclick = () => {
-        const fi = document.getElementById("chatFileInput");
-        if (fi) fi.click();
+        if (window.GoshaAttachChoice) window.GoshaAttachChoice();
+        else {
+          const fi = document.getElementById("chatFileInput");
+          if (fi) fi.click();
+        }
       };
     }
     container.querySelector("#chatForm").onsubmit = (ev) => {
@@ -4772,6 +4775,51 @@
     });
 
     const chatFi = document.getElementById("chatFileInput");
+    const camFi = document.getElementById("cameraFileInput");
+    if (camFi) {
+      camFi.onchange = () => {
+        const f = camFi.files && camFi.files[0];
+        camFi.value = "";
+        if (!f || !chatFi) return;
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(f);
+          chatFi.files = dt.files;
+          chatFi.dispatchEvent(new Event("change"));
+        } catch (e) {
+          // DataTransfer unsupported — fall back to direct handler reuse
+          chatFi.dispatchEvent(new Event("change"));
+        }
+      };
+    }
+    window.GoshaAttachChoice = () => {
+      openModal(
+        t("hwChooseTitle"),
+        `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="focus-cta ai-cta" id="attCamBtn">
+            <div style="text-align:left;">
+              <div>📷 ${esc(t("hwFromCamera"))}</div>
+              <div class="focus-cta-sub">${esc(t("hwFromCameraSub"))}</div>
+            </div>
+            <span style="font-size:24px;">📸</span>
+          </button>
+          <button type="button" class="focus-cta ai-insights-cta" id="attGalBtn">
+            <div style="text-align:left;">
+              <div>🖼 ${esc(t("hwFromGallery"))}</div>
+              <div class="focus-cta-sub">${esc(t("hwFromGallerySub"))}</div>
+            </div>
+            <span style="font-size:24px;">🖼</span>
+          </button>
+          <button type="button" class="btn btn-soft" id="attCancel" style="width:100%;">${esc(t("cancel"))}</button>
+        </div>`,
+        (card) => {
+          card.querySelector("#attCamBtn").onclick = () => { closeModal(); if (camFi) camFi.click(); else if (chatFi) chatFi.click(); };
+          card.querySelector("#attGalBtn").onclick = () => { closeModal(); if (chatFi) chatFi.click(); };
+          card.querySelector("#attCancel").onclick = closeModal;
+        }
+      );
+    };
     if (chatFi) {
       chatFi.onchange = async (ev) => {
         const file = ev.target.files && ev.target.files[0];

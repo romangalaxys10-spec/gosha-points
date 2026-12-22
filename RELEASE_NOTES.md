@@ -1,5 +1,11 @@
 # Release Notes — Gosha Points & Goals
 
+## v3.0.4 (2026-12-22) — camera + gallery photo picker
+- **Homework Scanner now asks:** 📷 Take a photo / 🖼 Choose from gallery.
+- Root cause of "can't pick photos": WebView file chooser was restricting MIME types to JSON/text. Now it builds the list from the web input's `accept=` — images offered properly.
+- Same chooser for **Chat 📎** and **Repetitor 📎** (camera input piped into the existing handler).
+- `versionCode` 28.
+
 ## v3.0.3 (2026-12-22) — RU polish pass 2
 - Final 11 Russian strings: `Активных дней`, `Новичок / Исследователь`, `Журнал дня`, `Пауза`, `Заново`, `отметил(а)`, `Обновлено`, consistent scanner error voice, `Отмечать вручную`.
 - `versionCode` 27.

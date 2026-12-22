@@ -1454,7 +1454,10 @@
     const attachBtn = container.querySelector("#aiAttachBtn");
     const fileInp = container.querySelector("#aiFileInput");
     if (attachBtn && fileInp) {
-      attachBtn.onclick = () => fileInp.click();
+      attachBtn.onclick = () => {
+        if (window.GoshaAttachChoice) { window.GoshaAttachChoice(); return; }
+        fileInp.click();
+      };
       fileInp.onchange = () => {
         const f = fileInp.files && fileInp.files[0];
         fileInp.value = "";

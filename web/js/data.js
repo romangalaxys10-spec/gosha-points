@@ -216,7 +216,8 @@
       aiKeyRing: {},
       aiInsights: {},
       adhdLogs: [],
-      adhdReports: {}
+      adhdReports: {},
+      pipUsage: {}
     };
   }
 
@@ -311,6 +312,14 @@
       }
     });
 
+    const pipUsage = { ...(local.pipUsage || {}) };
+    Object.entries(remote.pipUsage || {}).forEach(([k, v]) => {
+      const prev = pipUsage[k];
+      if (!prev || Number(v?.updatedAt || 0) >= Number(prev?.updatedAt || 0)) {
+        pipUsage[k] = v;
+      }
+    });
+
     const aiConfigL = local.aiConfig || {};
     const aiConfigR = remote.aiConfig || {};
     const aiConfig = Number(aiConfigR.updatedAt || 0) > Number(aiConfigL.updatedAt || 0) ? aiConfigR : aiConfigL;
@@ -339,6 +348,7 @@
       aiInsights,
       adhdLogs: mergeById(local.adhdLogs, remote.adhdLogs),
       adhdReports,
+      pipUsage,
       aiKeyRing: { ...(local.aiKeyRing || {}), ...(remote.aiKeyRing || {}) }
     };
   }

@@ -3218,6 +3218,24 @@ button:active .claim-emoji,
   background: linear-gradient(135deg, var(--tertiary), var(--gold));
 }
 
+/* Pip mascot (Freedive, MIT) */
+.pip-mascot {
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(59, 91, 219, 0.25));
+  image-rendering: auto;
+}
+.pip-mascot-wrap {
+  display: inline-flex;
+  animation: pipBob 3.2s ease-in-out infinite;
+}
+@keyframes pipBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+:root[data-calm="1"] .pip-mascot-wrap {
+  animation: none !important;
+}
+
 /* ==================== Calm / reduce motion ==================== */
 :root[data-calm="1"] *,
 :root[data-calm="1"] *::before,

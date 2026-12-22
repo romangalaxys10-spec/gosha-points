@@ -274,5 +274,30 @@ public class MainActivity extends Activity {
                 return true;
             }
         }
+
+        @JavascriptInterface
+        public boolean isAppInstalled(String packageName) {
+            try {
+                String pkg = packageName == null ? "" : packageName;
+                getPackageManager().getPackageInfo(pkg, 0);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean launchApp(String packageName) {
+            try {
+                String pkg = packageName == null ? "" : packageName;
+                Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i == null) return false;
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                runOnUiThread(() -> startActivity(i));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
     }
 }

@@ -1382,6 +1382,28 @@
     startFocusTask(todo[0]);
   }
 
+  function askPip(taskText) {
+    const PIP = window.GoshaPipAgent;
+    if (!PIP) return;
+    const chk = PIP.canKidUse(state.data);
+    if (!chk.ok) {
+      if (chk.reason === "not_installed") showToast(t("pipNotInstalled"), "error");
+      else if (chk.reason === "limit") showToast(t("pipLimit"));
+      else showToast(t("pipOff"));
+      return;
+    }
+    const text = taskText ? `${taskText}\n(from Gosha Points — homework buddy, kid 11, ADHD, one small step at a time, no apps other than the current screen)` : taskText;
+    const r = PIP.launch(PIP.loadConfig(), text);
+    PIP.bumpMinutes(state, 5);
+    if (r.ok) {
+      showToast(t("pipLaunched"), "success");
+      if (ASMR) ASMR.whoosh();
+      haptic();
+    } else {
+      showToast(t("pipNotInstalled"), "error");
+    }
+  }
+
   function startFocusTask(task) {
 
     let totalSec = 10 * 60;
@@ -1417,7 +1439,10 @@
            <button type="button" class="btn btn-soft" id="fqReset">↻ ${esc(t("focusReset"))}</button>
            <button type="button" class="btn btn-soft" id="fqNoise">🌧 ${esc(ASMR && ASMR.isAmbienceOn() ? t("focusNoiseOn") : t("focusNoiseOff"))}</button>
          </div>
-         <button type="button" class="btn btn-success" id="fqDone" style="width:100%;margin-top:4px;">🚀 ${esc(t("taskClaimBtn"))} (+${task.pts})</button>
+         <div class="btn-row" style="width:100%;margin-top:4px;gap:8px;">
+           <button type="button" class="btn btn-success" id="fqDone" style="flex:1;">🚀 ${esc(t("taskClaimBtn"))} (+${task.pts})</button>
+           <button type="button" class="btn btn-soft" id="fqPip" style="flex:1;">🐧 ${esc(t("pipAskBtn"))}</button>
+         </div>
        </div>`,
       (card) => {
         const stopTimer = () => {
@@ -1486,6 +1511,8 @@
             card.querySelector("#fqNoise").textContent = "🌧 " + t("focusNoiseOn");
           }
         };
+        const pipBtn = card.querySelector("#fqPip");
+        if (pipBtn) pipBtn.onclick = () => askPip(`${task.icon || "📋"} ${pick(task.title)} — ${task.note || "one small step"}`);
         card.querySelector("#fqDone").onclick = () => {
           stopTimer();
           if (ASMR) {
@@ -3097,6 +3124,8 @@
     const kids = state.kidsList && state.kidsList.length ? state.kidsList : [{ id: cfg.kidSlug || "gosha", name: childName() }];
     const AI = window.GoshaLearnAI;
     const aiSec = AI ? AI.settingsSection(learnCtx()) : { html: "", bind: () => {} };
+    const PIP = window.GoshaPipAgent;
+    const pipSec = PIP ? PIP.settingsSection(learnCtx()) : { html: "", bind: () => {} };
 
     container.innerHTML = `
       <!-- Device Pairing Card -->
@@ -3345,6 +3374,8 @@
 
       ${aiSec.html}
 
+      ${pipSec.html}
+
       <!-- Manage Categories -->
       <section class="card">
         <div class="card-header">
@@ -3391,6 +3422,7 @@
     `;
 
     aiSec.bind(container, () => renderSettings(container));
+    pipSec.bind(container, () => renderSettings(container));
 
     container.querySelector("#stCopyPair").onclick = () => copyText(normalizePairCode(container.querySelector("#stMyPair").value));
     container.querySelector("#stGenPair").onclick = () => {

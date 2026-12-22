@@ -161,7 +161,10 @@ Only mention professional support if the log has self-harm, aggression, hopeless
             <h2 class="card-title">🧘 ${esc(t("adhdTitle"))}</h2>
             <p class="card-sub">${esc(t("adhdSub"))}</p>
           </div>
-          <span class="tag ${checkedToday ? "tag-ok" : "tag-warn"}">${checkedToday ? esc(t("adhdCheckedIn")) : esc(t("adhdNotChecked"))}</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="tag ${checkedToday ? "tag-ok" : "tag-warn"}">${checkedToday ? esc(t("adhdCheckedIn")) : esc(t("adhdNotChecked"))}</span>
+            ${window.GoshaPipAgent ? window.GoshaPipAgent.mascot("idle", 44) : ""}
+          </div>
         </div>
         <div class="adhd-stats">
           <div class="adhd-stat"><b>${weekLogs.length}</b><span>${esc(t("adhdSessionsWeek"))}</span></div>

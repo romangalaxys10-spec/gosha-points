@@ -1313,7 +1313,7 @@
           })
           .join("")
       : `<div class="empty-state">
-          <div class="empty-emoji">🤖</div>
+          <div class="pip-mascot-wrap">${window.GoshaPipAgent ? window.GoshaPipAgent.mascot("idle", 84) : '<div class="empty-emoji">🤖</div>'}</div>
           <div>${esc(t("aiEmptyFeed"))}</div>
           <div class="card-sub">${esc(t("aiEmptyFeedSub"))}</div>
         </div>`;

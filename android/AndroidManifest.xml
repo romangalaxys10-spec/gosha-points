@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.gosha.points"
-    android:versionCode="20"
-    android:versionName="2.7.0">
+    android:versionCode="21"
+    android:versionName="2.8.0">
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -16,6 +16,12 @@
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <queries>
+        <package android:name="dev.freedive.control" />
+        <package android:name="dev.freedive.assistant" />
+        <package android:name="dev.freedive" />
+    </queries>
 
     <application
         android:allowBackup="true"

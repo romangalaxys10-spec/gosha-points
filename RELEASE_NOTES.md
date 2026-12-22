@@ -1,5 +1,11 @@
 # Release Notes — Gosha Points & Goals
 
+## v3.0.1 (2026-12-22) — native Russian UX
+- Full pass over every Russian string: kid-facing **ты**, parent-facing **вы**, no calques (`код пары` → код связки, `аудит` → разбор недели, `контроль Гоши` → как дела у Гоши).
+- Friendly buttons: **Я сделал!**, **Позвать Пипа**, **Домашка по фото**, **Как дела у Гоши**.
+- Honest, non-scary Pip / Monitor wording. ADHD Trainer renamed to **Тренажёр фокуса**.
+- `versionCode` 25.
+
 ## v3.0.0 (2026-12-22) — AI Homework Scanner
 - **📷 Scan Homework** (parent Today): photograph school assignments, online portals or calendars.
 - Vision model (same BYOK as Learn with AI) extracts every task → preview → **Add to Gosha**.

@@ -1,5 +1,9 @@
 # Release Notes — Gosha Points & Goals
 
+## v3.0.3 (2026-12-22) — RU polish pass 2
+- Final 11 Russian strings: `Активных дней`, `Новичок / Исследователь`, `Журнал дня`, `Пауза`, `Заново`, `отметил(а)`, `Обновлено`, consistent scanner error voice, `Отмечать вручную`.
+- `versionCode` 27.
+
 ## v3.0.2 (2026-12-22) — calls stay in the app
 - Fixed **`intent://meet.jit.si` → ERR_UNKNOWN_URL_SCHEME** (Jitsi bouncing Android into its native app inside the WebView).
 - Calls now mount via the **official Jitsi IFrame API** with `disableDeepLinking` on.

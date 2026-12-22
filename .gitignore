@@ -15,3 +15,7 @@ android/build/
 Thumbs.db
 *.log
 *.swp
+
+# Rust build artifacts
+core/target/
+target/

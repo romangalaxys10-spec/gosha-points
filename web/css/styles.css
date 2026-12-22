@@ -3218,6 +3218,21 @@ button:active .claim-emoji,
   background: linear-gradient(135deg, var(--tertiary), var(--gold));
 }
 
+/* Homework scanner */
+.hw-preview img {
+  width: 100%;
+  max-height: 32vh;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}
+.hw-preview .ai-mdl-row {
+  background: var(--surface-2);
+  border-radius: 12px;
+  margin: 4px 0;
+  padding: 10px;
+}
+
 /* Pip mascot (Freedive, MIT) */
 .pip-mascot {
   object-fit: contain;

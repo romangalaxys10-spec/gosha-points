@@ -2080,6 +2080,13 @@
                    </div>
                    <span style="font-size:24px;">📊</span>
                  </button>
+                 <button type="button" class="wizard-cta ai-insights-cta" id="openHwBtn">
+                   <div style="text-align:left;">
+                     <div>📷 ${esc(t("hwCta"))}</div>
+                     <div class="wizard-cta-sub">${esc(t("hwCtaSub"))}</div>
+                   </div>
+                   <span style="font-size:24px;">📚</span>
+                 </button>
                  <button type="button" class="wizard-cta ai-insights-cta" id="openMonitorBtn">
                    <div style="text-align:left;">
                      <div>👁 ${esc(t("navMonitor"))}</div>
@@ -2163,6 +2170,14 @@
     if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
     const monT = container.querySelector("#openMonitorBtn");
     if (monT) monT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "monitor"; renderChrome(); render(); };
+    const hwT = container.querySelector("#openHwBtn");
+    if (hwT) hwT.onclick = () => {
+      const HW = window.GoshaHomeworkScanner;
+      if (!HW) return;
+      if (ASMR) ASMR.pop();
+      haptic();
+      HW.openScanner(learnCtx());
+    };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -2328,6 +2343,14 @@
     if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
     const monT = container.querySelector("#openMonitorBtn");
     if (monT) monT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "monitor"; renderChrome(); render(); };
+    const hwT = container.querySelector("#openHwBtn");
+    if (hwT) hwT.onclick = () => {
+      const HW = window.GoshaHomeworkScanner;
+      if (!HW) return;
+      if (ASMR) ASMR.pop();
+      haptic();
+      HW.openScanner(learnCtx());
+    };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);
@@ -2733,6 +2756,14 @@
     if (insT) insT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "insights"; renderChrome(); render(); };
     const monT = container.querySelector("#openMonitorBtn");
     if (monT) monT.onclick = () => { if (ASMR) ASMR.pop(); haptic(); state.tab = "monitor"; renderChrome(); render(); };
+    const hwT = container.querySelector("#openHwBtn");
+    if (hwT) hwT.onclick = () => {
+      const HW = window.GoshaHomeworkScanner;
+      if (!HW) return;
+      if (ASMR) ASMR.pop();
+      haptic();
+      HW.openScanner(learnCtx());
+    };
     const fBtn = container.querySelector("#openFocusBtn");
     if (fBtn) fBtn.onclick = () => { if (ASMR) ASMR.pop(); openFocusQuestModal(); };
     bindTaskCardActions(container, state.selectedDate, state.weekStart);

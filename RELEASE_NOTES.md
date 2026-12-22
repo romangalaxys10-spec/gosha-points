@@ -1,5 +1,12 @@
 # Release Notes — Gosha Points & Goals
 
+## v3.0.0 (2026-12-22) — AI Homework Scanner
+- **📷 Scan Homework** (parent Today): photograph school assignments, online portals or calendars.
+- Vision model (same BYOK as Learn with AI) extracts every task → preview → **Add to Gosha**.
+- Tasks appear as custom homework on kid + parent (claim → approve already works).
+- Russian/English titles, dates, suggested points, daily vs one-time.
+- `versionCode` 24.
+
 ## v2.9.0 (2026-12-22) — Parent Monitor
 - **👁 Monitor** (parent Today CTA): live feed of app switches + Pip steps + points, synced from the kid phone via `gosha_activity.json`.
 - Pip writes every action (tap / open / type / answer) and every app switch into the journal.
